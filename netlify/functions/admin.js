@@ -22,16 +22,17 @@ exports.handler = async (event) => {
     const key = `overrides/${platform}-${versionCode}`;
     if (action === "unblock") {
       await store.delete(key);
-    } else {
-      await store.setJSON(key, {
-        platform,
-        versionCode,
-        status: action === "block" ? "blocked" : "deprecated",
-        message: String(payload.message || "").slice(0, 300),
-        updated: Date.now(),
-      });
+      return json(200, { ok: true, override: null, platform, versionCode });
     }
-    return json(200, { ok: true });
+    const override = {
+      platform,
+      versionCode,
+      status: action === "block" ? "blocked" : "deprecated",
+      message: String(payload.message || "").slice(0, 300),
+      updated: Date.now(),
+    };
+    await store.setJSON(key, override);
+    return json(200, { ok: true, override });
   }
 
   if (action === "send") {

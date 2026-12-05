@@ -7,6 +7,8 @@ const clean = (value, max) => String(value || "")
   .replace(/[^\w .:@\-]/g, "")
   .slice(0, max);
 
+const SITE = "https://cflixdev-projects.github.io/betterflix-site/";
+
 exports.handler = async (event) => {
   connectLambda(event);
   const q = event.queryStringParameters || {};
@@ -79,6 +81,13 @@ exports.handler = async (event) => {
         (target.accountId && target.accountId === accountId) ||
         (target.guest === true && guest);
       if (!matches) continue;
+      // Once shown on this install it is gone for good - even for
+      // "every launch" messages and even if local prefs were cleared.
+      if (install) {
+        try {
+          if (await store.get(`deliveries/${message.id}/${install}`)) continue;
+        } catch (e) { }
+      }
       if (!announcement || (message.createdAt || 0) > (announcement.createdAt || 0)) {
         announcement = message;
       }
@@ -87,6 +96,21 @@ exports.handler = async (event) => {
 
   let override = null;
   try { override = await store.get(`overrides/${platform}-${code}`, { type: "json" }); } catch (e) { }
+
+  // "Veraltet" becomes a normal update nudge the shipped apps already know how
+  // to display, so no rebuild is needed to make the button do something.
+  if (override?.status === "deprecated" && !announcement) {
+    announcement = {
+      id: `dep-${platform}-${code}`,
+      title: "Update empfohlen",
+      message: override.message ||
+        "Diese Version ist veraltet. Bitte aktualisiere auf die neueste Version.",
+      buttons: [{ label: "Zur Website", url: SITE }],
+      once: true,
+      dismissible: true,
+      createdAt: override.updated || 0,
+    };
+  }
 
   return json(200, {
     ok: true,

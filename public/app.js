@@ -6,6 +6,15 @@ const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]
 ));
 const fmt = (ts) => (ts ? new Date(ts).toLocaleString("de-DE") : "-");
+const ago = (ts) => {
+  if (!ts) return "-";
+  const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (min < 1) return "gerade";
+  if (min < 60) return `vor ${min} min`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return `vor ${hours} h`;
+  return `vor ${Math.round(hours / 24)} d`;
+};
 
 function log(text) { $("log").textContent = text || "(keine Ausgabe)"; }
 function showLogin() { $("app").hidden = true; $("login").hidden = false; }
@@ -80,7 +89,7 @@ function renderSessions() {
         <button data-session="${esc(session.installId)}">Nachricht</button>
       </div>`).join("");
     return `<tr>
-      <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline"}</span></td>
+      <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline · " + ago(latest.lastSeen)}</span></td>
       <td>
         <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Gast</span>' : ""}
         <span class="sub">${group.devices.length} Gerät${group.devices.length === 1 ? "" : "e"}${group.accountId ? " · " + esc(group.accountId) : ""}</span>
@@ -238,9 +247,17 @@ $("builds").addEventListener("click", async (event) => {
       platform: btn.dataset.build,
       versionCode: Number(btn.dataset.code),
       message,
+    }).then((res) => {
+      // Apply the override locally so the panel reacts immediately; the Apps
+      // pick it up on their next check (Blob reads can lag up to ~60 s).
+      const platform = btn.dataset.build;
+      const code = Number(btn.dataset.code);
+      state.overrides = (state.overrides || []).filter((o) => !(o.platform === platform && o.versionCode === code));
+      if (res.override) state.overrides.push(res.override);
+      render();
     });
-    await load();
-    log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act);
+    log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +
+        " - die App übernimmt es beim nächsten Check (bis zu 60 s).");
   } catch (e) { log(e.message); }
 });
 
@@ -261,4 +278,4 @@ setInterval(() => {
   if (active && active.closest && active.closest("#composer")) return;
   if (document.getElementById("app").hidden) return;
   load().catch(() => { });
-}, 20000);
+}, 5000);
