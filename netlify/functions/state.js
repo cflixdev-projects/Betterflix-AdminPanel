@@ -22,7 +22,7 @@ exports.handler = async (event) => {
   connectLambda(event);
 
   let store = null;
-  try { store = getStore("betterflix-admin"); } catch (e) { }
+  try { store = getStore({ name: "betterflix-admin", consistency: "strong" }); } catch (e) { }
   const registry = await fetch(SITE + "builds.json?t=" + Date.now(), { cache: "no-store" })
     .then((r) => r.json())
     .catch(() => null);

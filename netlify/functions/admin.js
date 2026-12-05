@@ -11,7 +11,7 @@ exports.handler = async (event) => {
   try { payload = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { ok: false }); }
 
   let store = null;
-  try { store = getStore("betterflix-admin"); } catch (e) {
+  try { store = getStore({ name: "betterflix-admin", consistency: "strong" }); } catch (e) {
     return json(503, { ok: false, error: "storage not connected" });
   }
   const action = payload.action;
