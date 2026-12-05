@@ -66,7 +66,15 @@ exports.handler = async (event) => {
   }
 
   if (action === "deleteMessage") {
-    await store.delete(`messages/${String(payload.id || "").slice(0, 80)}`);
+    // Soft delete: the app stops showing it, but the history (who got it)
+    // stays visible in the panel.
+    const id = String(payload.id || "").slice(0, 80);
+    const message = await store.get(`messages/${id}`, { type: "json" });
+    if (message) {
+      message.deleted = true;
+      message.deletedAt = Date.now();
+      await store.setJSON(`messages/${id}`, message);
+    }
     return json(200, { ok: true });
   }
 

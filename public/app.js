@@ -107,7 +107,11 @@ function initPanel() {
       if ((state.messages || []).some((m) => m.id === id)) { pendingMessages.delete(id); continue; }
       state.messages = [p.message, ...(state.messages || [])];
     }
-    state.messages = (state.messages || []).filter((m) => !pendingDeletes.has(m.id));
+    for (const id of [...pendingDeletes]) {
+      const message = (state.messages || []).find((m) => m.id === id);
+      if (!message || message.deleted) { pendingDeletes.delete(id); continue; }
+      message.deleted = true;
+    }
   };
 
   const load = async () => {
@@ -123,6 +127,7 @@ function initPanel() {
     renderSessions();
     renderTarget();
     renderMessages();
+    renderHistory();
     renderBuilds();
   };
 
@@ -181,14 +186,23 @@ function initPanel() {
 
   const renderTarget = () => {
     const chip = $("targetChip");
-    if (!target) { chip.hidden = true; $("clearTarget").hidden = true; return; }
+    const platformBoxes = document.querySelectorAll(
+      '#composer input[name="windows"], #composer input[name="android"]');
+    if (!target) {
+      chip.hidden = true;
+      $("clearTarget").hidden = true;
+      platformBoxes.forEach((box) => { box.disabled = false; });
+      return;
+    }
     chip.hidden = false;
     $("clearTarget").hidden = false;
     chip.textContent = target.label;
+    // One device is targeted: platform filters would only confuse.
+    platformBoxes.forEach((box) => { box.disabled = true; });
   };
 
   const renderMessages = () => {
-    const list = state.messages || [];
+    const list = (state.messages || []).filter((m) => !m.deleted);
     $("noMessages").hidden = list.length > 0;
     $("messages").innerHTML = list.map((m) => {
       const t = m.target || {};
@@ -215,8 +229,30 @@ function initPanel() {
     }).join("");
   };
 
-  const renderBuilds = () => {
-    const builds = state.registry?.builds || [];
+  // Deleted messages stay here with who received them: deleting only stops
+  // the app from showing it, the history stays.
+  const renderHistory = () => {
+    const list = (state.messages || []).filter((m) => m.deleted);
+    $("noHistory").hidden = list.length > 0;
+    $("history").innerHTML = list.map((m) => {
+      const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
+      const seen = delivered.length
+        ? `<div class="delivery-list">${delivered.map((d) =>
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} · ${esc(d.platform || "")} · ${fmt(d.at)}</span>`).join("")}</div>`
+        : "";
+      return `<div class="message-card">
+        <div class="head">
+          <strong>${esc(m.title)}</strong>
+          <span class="muted">gelöscht ${fmt(m.deletedAt || m.createdAt)}</span>
+        </div>
+        <div>${esc(m.message)}</div>
+        <div class="muted">Angezeigt: ${delivered.length}</div>
+        ${seen}
+      </div>`;
+    }).join("");
+  };
+
+  const renderBuilds = () => {    const builds = state.registry?.builds || [];
     const overrides = state.overrides || [];
     $("builds").innerHTML = builds.map((b) => {
       const override = overrides.find((o) => o.platform === b.platform && o.versionCode === b.versionCode);
@@ -247,7 +283,10 @@ function initPanel() {
     const session = (state.sessions || []).find((s) => s.installId === btn.dataset.session);
     if (!session) return;
     const who = session.accountName || (session.guest ? "Gast" : session.accountId);
-    target = { installId: session.installId, label: `An: ${who} · ${session.ip}` };
+    target = {
+      installId: session.installId,
+      label: `An: ${who} · ${session.platform} ${session.version} · ${session.ip}`,
+    };
     renderTarget();
     $("composer").scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -262,8 +301,10 @@ function initPanel() {
       { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
     ].filter((b) => b.label);
     const platforms = [];
-    if (form.windows.checked) platforms.push("windows");
-    if (form.android.checked) platforms.push("android");
+    if (!target) {
+      if (form.windows.checked) platforms.push("windows");
+      if (form.android.checked) platforms.push("android");
+    }
     try {
       const res = await api("/api/admin", {
         action: "send",

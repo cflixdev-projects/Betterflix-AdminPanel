@@ -71,7 +71,7 @@ exports.handler = async (event) => {
     const { blobs } = await store.list({ prefix: "messages/" });
     for (const blob of blobs) {
       const message = await store.get(blob.key, { type: "json" });
-      if (!message) continue;
+      if (!message || message.deleted) continue;
       const platforms = message.platforms || [];
       if (platforms.length && !platforms.includes(platform)) continue;
       const target = message.target || {};
