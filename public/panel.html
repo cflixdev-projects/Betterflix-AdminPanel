@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b12">
+<title>BetterFlix Admin Panel</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/styles.css?v=5">
+</head>
+<body>
+
+<section id="app" hidden>
+  <header class="hero panel-hero">
+    <div class="hero-badge">Admin Panel</div>
+    <h1>Better<span>Flix</span></h1>
+    <p id="who">Nur für den Betreiber</p>
+    <div class="hero-actions">
+      <button class="btn tiny" id="reload" type="button">Neu laden</button>
+      <button class="btn tiny" id="logout" type="button">Abmelden</button>
+    </div>
+  </header>
+
+  <main class="main wide">
+    <div id="storageNote" class="notice" hidden>
+      Speicher nicht verbunden: Netlify Blobs ist für dieses Projekt noch nicht verfügbar.
+      Sitzungen, Nachrichten und Sperren funktionieren erst, nachdem das Repo in Netlify verbunden wurde.
+    </div>
+
+    <section class="card">
+      <div class="card-title">Nutzer <span id="sessionCount" class="muted"></span></div>
+      <p class="muted">online = in den letzten 5 Minuten gesehen · offline = länger her</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zuletzt</th><th>Nutzer</th><th>Geräte (Plattform · Version · IP)</th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table>
+      </div>
+      <p id="noSessions" class="muted" hidden>Noch keine Sitzungen gemeldet.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Nachricht senden</div>
+      <p class="muted">Hinweis: Die App holt Nachrichten beim Start und danach jede Minute. Änderungen hier können bis zu 60&nbsp;s brauchen, bis sie angezeigt werden.</p>
+      <div id="targetChip" class="chip" hidden></div>
+      <form id="composer" class="grid">
+        <label>Titel <input name="title" placeholder="BetterFlix"></label>
+        <label>Text <textarea name="message" rows="3" placeholder="Was sollen die Nutzer sehen?" required></textarea></label>
+        <div class="row2">
+          <label>Button 1 <input name="b1label" placeholder="Aktualisieren"></label>
+          <label>&nbsp;<input name="b1url" placeholder="https://..."></label>
+        </div>
+        <div class="row2">
+          <label>Button 2 <input name="b2label" placeholder="Mehr erfahren"></label>
+          <label>&nbsp;<input name="b2url" placeholder="https://..."></label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" name="windows" checked> Windows</label>
+          <label><input type="checkbox" name="android" checked> Android</label>
+          <label><input type="checkbox" name="once" checked> nur einmal zeigen</label>
+          <label><input type="checkbox" name="dismissible" checked> Schließen erlauben</label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit">Senden</button>
+          <button class="btn" type="button" id="clearTarget" hidden>Empfänger entfernen</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Aktive Nachrichten</div>
+      <div id="messages" class="stack"></div>
+      <p id="noMessages" class="muted" hidden>Keine Nachricht aktiv.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Builds</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Plattform</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+          <tbody id="builds"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Log</div>
+      <pre id="log">Bereit.</pre>
+    </section>
+  </main>
+</section>
+
+<p id="boot" class="boot">Prüfe Sitzung…</p>
+
+<script src="/app.js?v=5"></script>
+</body>
+</html>
