@@ -9,7 +9,10 @@ exports.handler = async (event) => {
   let payload = {};
   try { payload = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { ok: false }); }
 
-  const store = getStore("betterflix-admin");
+  let store = null;
+  try { store = getStore("betterflix-admin"); } catch (e) {
+    return json(503, { ok: false, error: "storage not connected" });
+  }
   const action = payload.action;
 
   if (action === "block" || action === "deprecate" || action === "unblock") {

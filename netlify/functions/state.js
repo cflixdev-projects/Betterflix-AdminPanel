@@ -20,19 +20,28 @@ async function listAll(store, prefix) {
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
 
-  const store = getStore("betterflix-admin");
+  let store = null;
+  try { store = getStore("betterflix-admin"); } catch (e) { }
   const registry = await fetch(SITE + "builds.json?t=" + Date.now(), { cache: "no-store" })
     .then((r) => r.json())
     .catch(() => null);
 
-  const [sessions, messages, overrides, deliveries] = await Promise.all([
+  const [sessions, messages, overrides, deliveries] = store ? await Promise.all([
     listAll(store, "sessions/"),
     listAll(store, "messages/"),
     listAll(store, "overrides/"),
     listAll(store, "deliveries/"),
-  ]);
+  ]) : [[], [], [], []];
   sessions.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
   messages.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-  return json(200, { ok: true, registry, sessions, messages, overrides, deliveries });
+  return json(200, {
+    ok: true,
+    storage: !!store,
+    registry,
+    sessions,
+    messages,
+    overrides,
+    deliveries,
+  });
 };

@@ -30,6 +30,7 @@ async function load() {
 }
 
 function render() {
+  $("storageNote").hidden = !!state.storage;
   renderSessions();
   renderTarget();
   renderMessages();
