@@ -38,20 +38,54 @@ function render() {
 }
 
 function renderSessions() {
-  const list = state.sessions || [];
-  $("sessionCount").textContent = list.length ? `(${list.length})` : "";
-  $("noSessions").hidden = list.length > 0;
-  $("sessions").innerHTML = list.map((s) => {
-    const online = Date.now() - (s.lastSeen || 0) < 5 * 60 * 1000;
-    const who = s.accountId ? esc(s.accountName || s.accountId) : "Gast";
+  const sessions = state.sessions || [];
+  $("noSessions").hidden = sessions.length > 0;
+
+  // One row per account; each device it is signed in on is listed inside.
+  // Guests have no account, so each guest install is its own row.
+  const groups = [];
+  const byKey = new Map();
+  for (const session of sessions) {
+    const key = session.accountId ? "acc:" + session.accountId : "guest:" + session.installId;
+    if (!byKey.has(key)) {
+      const group = {
+        accountId: session.accountId || "",
+        name: session.accountId ? (session.accountName || session.accountId) : "Gast",
+        guest: !session.accountId,
+        devices: [],
+      };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    byKey.get(key).devices.push(session);
+  }
+  for (const group of groups) {
+    group.devices.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  }
+  groups.sort((a, b) => (b.devices[0]?.lastSeen || 0) - (a.devices[0]?.lastSeen || 0));
+
+  const accounts = groups.filter((g) => !g.guest).length;
+  const guests = groups.filter((g) => g.guest).length;
+  $("sessionCount").textContent =
+    `${accounts} Konto${accounts === 1 ? "" : "en"} · ${guests} Gast${guests === 1 ? "" : "e"} · ` +
+    `${sessions.length} Gerät${sessions.length === 1 ? "" : "e"}`;
+
+  const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
+  $("sessions").innerHTML = groups.map((group) => {
+    const latest = group.devices[0];
+    const devices = group.devices.map((session) => `<div class="device-line">
+        <span class="pill ${online(session) ? "online" : "offline"}">${esc(session.platform)} ${esc(session.version)}</span>
+        <span class="muted">${esc(session.ip)}</span>
+        <span class="muted">${fmt(session.lastSeen)}</span>
+        <button data-session="${esc(session.installId)}">Nachricht</button>
+      </div>`).join("");
     return `<tr>
-      <td>${fmt(s.lastSeen)}<span class="sub">${online
-        ? '<span class="pill online">online</span>'
-        : '<span class="pill offline">offline</span>'}</span></td>
-      <td>${esc(s.platform)} ${esc(s.version)}<span class="sub">${esc(s.userAgent || "")}</span></td>
-      <td>${who}<span class="sub">${s.accountId ? esc(s.accountId) : "nicht angemeldet"}</span></td>
-      <td>${esc(s.ip)}</td>
-      <td><button data-session="${esc(s.installId)}">Nachricht</button></td>
+      <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline"}</span></td>
+      <td>
+        <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Gast</span>' : ""}
+        <span class="sub">${group.devices.length} Gerät${group.devices.length === 1 ? "" : "e"}${group.accountId ? " · " + esc(group.accountId) : ""}</span>
+      </td>
+      <td>${devices}</td>
     </tr>`;
   }).join("");
 }
@@ -220,3 +254,11 @@ load()
     showLogin();
     $("code").focus();
   });
+
+// Keep the panel live: refresh every 20 s, but never while the admin types.
+setInterval(() => {
+  const active = document.activeElement;
+  if (active && active.closest && active.closest("#composer")) return;
+  if (document.getElementById("app").hidden) return;
+  load().catch(() => { });
+}, 20000);
