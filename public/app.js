@@ -206,7 +206,7 @@ $("composer").addEventListener("submit", async (event) => {
   if (form.windows.checked) platforms.push("windows");
   if (form.android.checked) platforms.push("android");
   try {
-    await api("/api/admin", {
+    const res = await api("/api/admin", {
       action: "send",
       title: form.title.value.trim(),
       message: form.message.value.trim(),
@@ -216,10 +216,15 @@ $("composer").addEventListener("submit", async (event) => {
       dismissible: form.dismissible.checked,
       target: target ? { installId: target.installId } : {},
     });
+    // Show it immediately; the App picks it up on its next check.
+    if (res.message) {
+      state.messages = [res.message, ...(state.messages || [])];
+      render();
+    }
     form.message.value = "";
     target = null;
-    await load();
-    log("Nachricht gesendet.");
+    renderTarget();
+    log("Nachricht gesendet - die App zeigt sie beim nächsten Check (bis zu 60 s).");
   } catch (e) { log(e.message); }
 });
 
@@ -228,7 +233,8 @@ $("messages").addEventListener("click", async (event) => {
   if (!btn || !confirm("Nachricht löschen?")) return;
   try {
     await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
-    await load();
+    state.messages = (state.messages || []).filter((m) => m.id !== btn.dataset.msg);
+    render();
     log("Nachricht gelöscht.");
   } catch (e) { log(e.message); }
 });

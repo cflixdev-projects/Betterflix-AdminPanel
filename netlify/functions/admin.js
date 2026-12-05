@@ -61,7 +61,8 @@ exports.handler = async (event) => {
       target,
       createdAt: Date.now(),
     });
-    return json(200, { ok: true, id });
+    const stored = await store.get(`messages/${id}`, { type: "json" });
+    return json(200, { ok: true, id, message: stored });
   }
 
   if (action === "deleteMessage") {
