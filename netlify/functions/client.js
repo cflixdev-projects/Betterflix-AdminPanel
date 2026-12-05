@@ -26,7 +26,7 @@ exports.handler = async (event) => {
   ).slice(0, 60);
   const now = Date.now();
 
-  const store = (() => { try { return getStore({ name: "betterflix-admin", consistency: "strong" }); } catch (e) { return null; } })();
+  const store = (() => { try { return getStore("betterflix-admin"); } catch (e) { return null; } })();
   if (!store) return json(200, { ok: true, blocked: false, deprecated: false, message: "", announcement: null });
 
   if (install) {
