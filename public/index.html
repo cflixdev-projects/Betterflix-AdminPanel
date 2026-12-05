@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BetterFlix Admin</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<section id="login" class="login">
+  <form id="loginForm" class="login-card">
+    <h1>BetterFlix Admin</h1>
+    <p class="muted">Zugang nur mit Admin-Code.</p>
+    <input id="code" type="password" inputmode="numeric" autocomplete="off" placeholder="Code" required>
+    <button class="primary" type="submit">Entsperren</button>
+    <p id="loginError" class="error" hidden>Falscher Code.</p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1>BetterFlix Admin</h1>
+    <span id="who" class="muted"></span>
+    <button id="reload">Neu laden</button>
+    <button id="logout">Abmelden</button>
+  </header>
+
+  <main>
+    <section>
+      <h2>Nutzer <span id="sessionCount" class="muted"></span></h2>
+      <table>
+        <thead><tr><th>Zuletzt gesehen</th><th>Plattform</th><th>Konto</th><th>IP</th><th>Aktion</th></tr></thead>
+        <tbody id="sessions"></tbody>
+      </table>
+      <p id="noSessions" class="muted" hidden>Noch keine Sitzungen gemeldet.</p>
+    </section>
+
+    <section>
+      <h2>Nachricht senden</h2>
+      <div id="targetChip" class="chip" hidden></div>
+      <form id="composer" class="grid">
+        <label>Titel <input name="title" placeholder="BetterFlix"></label>
+        <label>Text <textarea name="message" rows="3" placeholder="Was sollen die Nutzer sehen?" required></textarea></label>
+        <div class="row2">
+          <label>Button 1 <input name="b1label" placeholder="Aktualisieren"></label>
+          <label>&nbsp;<input name="b1url" placeholder="https://..."></label>
+        </div>
+        <div class="row2">
+          <label>Button 2 <input name="b2label" placeholder="Mehr erfahren"></label>
+          <label>&nbsp;<input name="b2url" placeholder="https://..."></label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" name="windows" checked> Windows</label>
+          <label><input type="checkbox" name="android" checked> Android</label>
+          <label><input type="checkbox" name="once" checked> nur einmal zeigen</label>
+          <label><input type="checkbox" name="dismissible" checked> Schließen erlauben</label>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">Senden</button>
+          <button type="button" id="clearTarget" hidden>Empfänger entfernen</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Aktive Nachrichten</h2>
+      <div id="messages" class="stack"></div>
+      <p id="noMessages" class="muted" hidden>Keine Nachricht aktiv.</p>
+    </section>
+
+    <section>
+      <h2>Builds</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Plattform</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+        <tbody id="builds"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Log</h2>
+      <pre id="log">Bereit.</pre>
+    </section>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

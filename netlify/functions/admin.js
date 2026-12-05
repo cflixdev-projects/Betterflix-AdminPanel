@@ -1,0 +1,79 @@
+const crypto = require("crypto");
+const { getStore } = require("@netlify/blobs");
+const { json, isAuthed } = require("../../lib/auth");
+
+exports.handler = async (event) => {
+  if (!isAuthed(event)) return json(401, { ok: false });
+  if (event.httpMethod !== "POST") return json(405, { ok: false });
+
+  let payload = {};
+  try { payload = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { ok: false }); }
+
+  const store = getStore("betterflix-admin");
+  const action = payload.action;
+
+  if (action === "block" || action === "deprecate" || action === "unblock") {
+    const platform = payload.platform === "android" ? "android" : "windows";
+    const versionCode = parseInt(payload.versionCode, 10) || 0;
+    const key = `overrides/${platform}-${versionCode}`;
+    if (action === "unblock") {
+      await store.delete(key);
+    } else {
+      await store.setJSON(key, {
+        platform,
+        versionCode,
+        status: action === "block" ? "blocked" : "deprecated",
+        message: String(payload.message || "").slice(0, 300),
+        updated: Date.now(),
+      });
+    }
+    return json(200, { ok: true });
+  }
+
+  if (action === "send") {
+    const message = String(payload.message || "").trim().slice(0, 2000);
+    if (!message) return json(400, { ok: false, error: "message required" });
+    const id = "msg-" + Date.now().toString(36) + "-" + crypto.randomBytes(3).toString("hex");
+    const target = {};
+    if (payload.target?.installId) target.installId = String(payload.target.installId).slice(0, 64);
+    else if (payload.target?.accountId) target.accountId = String(payload.target.accountId).slice(0, 128);
+    else if (payload.target?.guest) target.guest = true;
+    await store.setJSON(`messages/${id}`, {
+      id,
+      title: String(payload.title || "BetterFlix").slice(0, 80),
+      message,
+      buttons: (Array.isArray(payload.buttons) ? payload.buttons : [])
+        .slice(0, 2)
+        .map((b) => ({
+          label: String(b.label || "").slice(0, 40),
+          url: String(b.url || "").slice(0, 300),
+        }))
+        .filter((b) => b.label),
+      platforms: Array.isArray(payload.platforms)
+        ? payload.platforms.filter((p) => p === "windows" || p === "android") : [],
+      once: payload.once !== false,
+      dismissible: payload.dismissible !== false,
+      target,
+      createdAt: Date.now(),
+    });
+    return json(200, { ok: true, id });
+  }
+
+  if (action === "deleteMessage") {
+    await store.delete(`messages/${String(payload.id || "").slice(0, 80)}`);
+    return json(200, { ok: true });
+  }
+
+  if (action === "deleteSession") {
+    await store.delete(`sessions/${String(payload.installId || "").slice(0, 64)}`);
+    return json(200, { ok: true });
+  }
+
+  if (action === "logout") {
+    return json(200, { ok: true }, {
+      "set-cookie": "bfx_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
+    });
+  }
+
+  return json(400, { ok: false, error: "unknown action" });
+};

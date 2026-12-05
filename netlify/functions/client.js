@@ -1,0 +1,104 @@
+// Public endpoint used by the apps on launch: records the session and answers
+// with the message / block that applies to this exact install.
+const { getStore } = require("@netlify/blobs");
+const { json } = require("../../lib/auth");
+
+const clean = (value, max) => String(value || "")
+  .replace(/[^\w .:@\-]/g, "")
+  .slice(0, max);
+
+exports.handler = async (event) => {
+  const q = event.queryStringParameters || {};
+  const platform = q.platform === "android" ? "android"
+    : q.platform === "windows" ? "windows" : "";
+  if (!platform) return json(400, { ok: false });
+
+  const install = clean(q.install, 64);
+  const version = clean(q.version, 24);
+  const code = parseInt(q.code, 10) || 0;
+  const accountId = clean(q.account, 128);
+  const accountName = clean(q.name, 64);
+  const guest = q.guest === "1" || !accountId;
+  const ip = String(
+    event.headers["x-nf-client-connection-ip"] ||
+    (event.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown"
+  ).slice(0, 60);
+  const now = Date.now();
+
+  const store = getStore("betterflix-admin");
+
+  if (install) {
+    const key = `sessions/${install}`;
+    let previous = null;
+    try { previous = await store.get(key, { type: "json" }); } catch (e) { }
+    try {
+      await store.setJSON(key, {
+        installId: install,
+        platform,
+        version,
+        versionCode: code,
+        accountId,
+        accountName,
+        guest,
+        ip,
+        userAgent: String(event.headers["user-agent"] || "").slice(0, 160),
+        firstSeen: previous?.firstSeen || now,
+        lastSeen: now,
+      });
+    } catch (e) { }
+  }
+
+  // Delivery receipt: the app reports which message it displayed.
+  const seen = clean(q.seen, 80);
+  if (seen && install) {
+    try {
+      await store.setJSON(`deliveries/${seen}/${install}`, {
+        messageId: seen,
+        installId: install,
+        accountId,
+        platform,
+        at: now,
+      });
+    } catch (e) { }
+  }
+
+  let announcement = null;
+  try {
+    const { blobs } = await store.list({ prefix: "messages/" });
+    for (const blob of blobs) {
+      const message = await store.get(blob.key, { type: "json" });
+      if (!message) continue;
+      const platforms = message.platforms || [];
+      if (platforms.length && !platforms.includes(platform)) continue;
+      const target = message.target || {};
+      const targeted = target.installId || target.accountId || target.guest;
+      const matches = !targeted ||
+        (target.installId && target.installId === install) ||
+        (target.accountId && target.accountId === accountId) ||
+        (target.guest === true && guest);
+      if (!matches) continue;
+      if (!announcement || (message.createdAt || 0) > (announcement.createdAt || 0)) {
+        announcement = message;
+      }
+    }
+  } catch (e) { }
+
+  let override = null;
+  try { override = await store.get(`overrides/${platform}-${code}`, { type: "json" }); } catch (e) { }
+
+  return json(200, {
+    ok: true,
+    blocked: override?.status === "blocked",
+    deprecated: override?.status === "deprecated",
+    message: override?.message || "",
+    announcement: announcement ? {
+      enabled: true,
+      id: announcement.id,
+      title: announcement.title,
+      message: announcement.message,
+      buttons: announcement.buttons || [],
+      once: announcement.once !== false,
+      dismissible: announcement.dismissible !== false,
+    } : null,
+  });
+};
