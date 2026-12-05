@@ -34,8 +34,42 @@ async function api(path, body) {
 
 async function load() {
   state = await api("/api/state");
+  applyPending();
   showApp();
   render();
+}
+
+// Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
+// the admin just made. Keep local changes for two minutes or until the
+// server state catches up.
+const PENDING_MS = 120000;
+const pendingOverrides = new Map(); // "platform-code" -> { platform, versionCode, override, at }
+const pendingMessages = new Map();  // id -> { message, at }
+const pendingDeletes = new Set();
+
+function rememberOverride(platform, versionCode, override) {
+  pendingOverrides.set(platform + "-" + versionCode,
+    { platform, versionCode, override, at: Date.now() });
+}
+
+function applyPending() {
+  const now = Date.now();
+  for (const [key, p] of pendingOverrides) {
+    if (now - p.at > PENDING_MS) { pendingOverrides.delete(key); continue; }
+    const current = (state.overrides || []).find(
+      (o) => o.platform === p.platform && o.versionCode === p.versionCode);
+    const same = p.override ? (current && current.status === p.override.status) : !current;
+    if (same) { pendingOverrides.delete(key); continue; }
+    state.overrides = (state.overrides || []).filter(
+      (o) => !(o.platform === p.platform && o.versionCode === p.versionCode));
+    if (p.override) state.overrides.push(p.override);
+  }
+  for (const [id, p] of pendingMessages) {
+    if (now - p.at > PENDING_MS) { pendingMessages.delete(id); continue; }
+    if ((state.messages || []).some((m) => m.id === id)) { pendingMessages.delete(id); continue; }
+    state.messages = [p.message, ...(state.messages || [])];
+  }
+  state.messages = (state.messages || []).filter((m) => !pendingDeletes.has(m.id));
 }
 
 function render() {
@@ -118,8 +152,9 @@ function renderMessages() {
     const platforms = (m.platforms && m.platforms.length) ? m.platforms.join(" + ") : "Windows + Android";
     const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
     const seen = delivered.length
-      ? delivered.map((d) => `${esc((d.accountId || d.installId).slice(0, 10))} (${fmt(d.at)})`).join(", ")
-      : "noch nicht angezeigt";
+      ? `<div class="delivery-list">${delivered.map((d) =>
+          `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} · ${esc(d.platform || "")} · ${fmt(d.at)}</span>`).join("")}</div>`
+      : '<div class="muted">noch nicht angezeigt</div>';
     return `<div class="message-card">
       <div class="head">
         <strong>${esc(m.title)}</strong>
@@ -127,8 +162,9 @@ function renderMessages() {
         <button class="danger" data-msg="${esc(m.id)}">Löschen</button>
       </div>
       <div>${esc(m.message)}</div>
-      <div class="muted">Empfänger: <span class="target">${esc(tgt)}</span> · ${esc(platforms)} · ${m.once ? "einmal" : "immer"}</div>
-      <div class="muted">Angezeigt (${delivered.length}): ${seen}</div>
+      <div class="muted">Empfänger: <span class="target">${esc(tgt)}</span> · ${esc(platforms)} · ${m.once ? "nur einmal" : "immer wieder"}</div>
+      <div class="muted">Angezeigt: ${delivered.length}</div>
+      ${seen}
     </div>`;
   }).join("");
 }
@@ -156,13 +192,14 @@ function renderBuilds() {
 $("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("loginError").hidden = true;
+  const code = $("code").value;
+  $("code").value = ""; // never keep the code in the field
   try {
     await fetch("/api/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: $("code").value }),
+      body: JSON.stringify({ code }),
     }).then((r) => { if (!r.ok) throw new Error(); });
-    $("code").value = "";
     $("code").blur();
     await load();
   } catch (e) {
@@ -218,7 +255,8 @@ $("composer").addEventListener("submit", async (event) => {
     });
     // Show it immediately; the App picks it up on its next check.
     if (res.message) {
-      state.messages = [res.message, ...(state.messages || [])];
+      pendingMessages.set(res.message.id, { message: res.message, at: Date.now() });
+      applyPending();
       render();
     }
     form.message.value = "";
@@ -233,7 +271,8 @@ $("messages").addEventListener("click", async (event) => {
   if (!btn || !confirm("Nachricht löschen?")) return;
   try {
     await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
-    state.messages = (state.messages || []).filter((m) => m.id !== btn.dataset.msg);
+    pendingDeletes.add(btn.dataset.msg);
+    applyPending();
     render();
     log("Nachricht gelöscht.");
   } catch (e) { log(e.message); }
@@ -258,8 +297,8 @@ $("builds").addEventListener("click", async (event) => {
       // pick it up on their next check (Blob reads can lag up to ~60 s).
       const platform = btn.dataset.build;
       const code = Number(btn.dataset.code);
-      state.overrides = (state.overrides || []).filter((o) => !(o.platform === platform && o.versionCode === code));
-      if (res.override) state.overrides.push(res.override);
+      rememberOverride(platform, code, res.override || null);
+      applyPending();
       render();
     });
     log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +

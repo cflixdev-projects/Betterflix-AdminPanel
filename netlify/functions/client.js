@@ -81,9 +81,8 @@ exports.handler = async (event) => {
         (target.accountId && target.accountId === accountId) ||
         (target.guest === true && guest);
       if (!matches) continue;
-      // Once shown on this install it is gone for good - even for
-      // "every launch" messages and even if local prefs were cleared.
-      if (install) {
+      // Once shown on this install it is gone - unless "immer wieder" was set.
+      if (message.once !== false && install) {
         try {
           if (await store.get(`deliveries/${message.id}/${install}`)) continue;
         } catch (e) { }
