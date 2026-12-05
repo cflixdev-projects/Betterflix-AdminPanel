@@ -97,7 +97,7 @@ exports.handler = async (event) => {
   // when the client can't report "seen" fast enough or blob reads lag.
   if (announcement && announcement.once !== false && install && announcement.id) {
     try {
-      await store.setJSON(deliveries//, {
+      await store.setJSON(`deliveries/${announcement.id}/${install}`, {
         messageId: announcement.id,
         installId: install,
         accountId,
