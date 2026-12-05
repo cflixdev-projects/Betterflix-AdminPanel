@@ -93,6 +93,21 @@ exports.handler = async (event) => {
     }
   } catch (e) { }
 
+  // Mark once-messages as delivered when we serve them. This avoids repeats
+  // when the client can't report "seen" fast enough or blob reads lag.
+  if (announcement && announcement.once !== false && install && announcement.id) {
+    try {
+      await store.setJSON(deliveries//, {
+        messageId: announcement.id,
+        installId: install,
+        accountId,
+        platform,
+        at: now,
+        served: true,
+      });
+    } catch (e) { }
+  }
+
   let override = null;
   try { override = await store.get(`overrides/${platform}-${code}`, { type: "json" }); } catch (e) { }
 
