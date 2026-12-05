@@ -1,5 +1,4 @@
 /* BetterFlix Admin - styled after the BetterFlix alias site. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
   --bg: #0b0b12;
@@ -23,7 +22,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* ------------------------------- hero ------------------------------- */
