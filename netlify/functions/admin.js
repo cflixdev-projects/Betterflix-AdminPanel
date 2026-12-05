@@ -1,9 +1,10 @@
-const crypto = require("crypto");
-const { getStore } = require("@netlify/blobs");
+﻿const crypto = require("crypto");
+const { getStore, connectLambda } = require("@netlify/blobs");
 const { json, isAuthed } = require("../../lib/auth");
 
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
+  connectLambda(event);
   if (event.httpMethod !== "POST") return json(405, { ok: false });
 
   let payload = {};

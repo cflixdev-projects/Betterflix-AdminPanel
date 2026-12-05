@@ -1,4 +1,4 @@
-const crypto = require("crypto");
+﻿const crypto = require("crypto");
 const { json, sign } = require("../../lib/auth");
 
 const MAX_ATTEMPTS = 8;

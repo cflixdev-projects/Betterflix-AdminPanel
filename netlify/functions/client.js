@@ -1,6 +1,6 @@
-// Public endpoint used by the apps on launch: records the session and answers
+﻿// Public endpoint used by the apps on launch: records the session and answers
 // with the message / block that applies to this exact install.
-const { getStore } = require("@netlify/blobs");
+const { getStore, connectLambda } = require("@netlify/blobs");
 const { json } = require("../../lib/auth");
 
 const clean = (value, max) => String(value || "")
@@ -8,6 +8,7 @@ const clean = (value, max) => String(value || "")
   .slice(0, max);
 
 exports.handler = async (event) => {
+  connectLambda(event);
   const q = event.queryStringParameters || {};
   const platform = q.platform === "android" ? "android"
     : q.platform === "windows" ? "windows" : "";

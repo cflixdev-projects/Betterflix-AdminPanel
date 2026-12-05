@@ -1,4 +1,4 @@
-const { getStore } = require("@netlify/blobs");
+﻿const { getStore, connectLambda } = require("@netlify/blobs");
 const { json, isAuthed } = require("../../lib/auth");
 
 const SITE = "https://cflixdev-projects.github.io/betterflix-site/";
@@ -19,6 +19,7 @@ async function listAll(store, prefix) {
 
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
+  connectLambda(event);
 
   let store = null;
   try { store = getStore("betterflix-admin"); } catch (e) { }
