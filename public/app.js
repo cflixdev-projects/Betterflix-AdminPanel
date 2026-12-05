@@ -67,7 +67,7 @@ function renderSessions() {
   const accounts = groups.filter((g) => !g.guest).length;
   const guests = groups.filter((g) => g.guest).length;
   $("sessionCount").textContent =
-    `${accounts} Konto${accounts === 1 ? "" : "en"} · ${guests} Gast${guests === 1 ? "" : "e"} · ` +
+    `${accounts} ${accounts === 1 ? "Konto" : "Konten"} · ${guests} Gast${guests === 1 ? "" : "e"} · ` +
     `${sessions.length} Gerät${sessions.length === 1 ? "" : "e"}`;
 
   const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
