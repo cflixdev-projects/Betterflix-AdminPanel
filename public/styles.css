@@ -15,6 +15,7 @@ h2 { font-size: 15px; margin: 0 0 16px; }
 .error { color: #ff9fb0; font-size: 12px; margin: 0; }
 
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.boot { margin: 0; padding: 40vh 0; text-align: center; color: var(--muted); font-size: 12px; }
 .login-card {
   width: min(360px, 100%);
   display: grid; gap: 14px;

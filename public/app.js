@@ -120,10 +120,17 @@ $("loginForm").addEventListener("submit", async (event) => {
       body: JSON.stringify({ code: $("code").value }),
     }).then((r) => { if (!r.ok) throw new Error(); });
     $("code").value = "";
+    $("code").blur();
     await load();
   } catch (e) {
     $("loginError").hidden = false;
+    $("code").select();
   }
+});
+
+// Unlock as soon as the full code is typed - no Enter needed.
+$("code").addEventListener("input", () => {
+  if ($("code").value.length >= 8) $("loginForm").requestSubmit();
 });
 
 $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
@@ -203,4 +210,13 @@ $("builds").addEventListener("click", async (event) => {
   } catch (e) { log(e.message); }
 });
 
-load().catch(() => showLogin());
+// A valid cookie skips the form entirely; only a failed check shows it.
+$("login").hidden = true;
+$("boot").hidden = false;
+load()
+  .then(() => { $("boot").hidden = true; })
+  .catch(() => {
+    $("boot").hidden = true;
+    showLogin();
+    $("code").focus();
+  });
