@@ -86,13 +86,20 @@ exports.handler = async (event) => {
           }
           usageDays.push({ day: d, windows, android, total: windows+android, uniqueUsers: users.size });
         }
-        const content = Buffer.from(JSON.stringify({ exportedAt: new Date(now).toISOString(), usageDays }, null, 2)).toString('base64');
         const path = `daily/${day}.json`;
         const headers = { Authorization: `token ${token}`, "User-Agent":"opencode", Accept:"application/vnd.github+json", "content-type":"application/json" };
-        // get sha if exists
+        // merge with existing history so no data is lost
+        let existing = { exportedAt: null, usageDays: [] };
         let sha;
         const get = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { headers });
-        if (get.ok) { const j = await get.json(); sha = j.sha; }
+        if (get.ok) {
+          const j = await get.json(); sha = j.sha;
+          try { existing = JSON.parse(Buffer.from((j.content||'').replace(/\n/g,''), 'base64').toString('utf8')); } catch(e) {}
+        }
+        const byDay = new Map((existing.usageDays || []).map(x => [x.day, x]));
+        for (const d of usageDays) byDay.set(d.day, d); // update/append
+        const merged = { exportedAt: new Date(now).toISOString(), usageDays: Array.from(byDay.values()).sort((a,b)=>String(a.day).localeCompare(String(b.day))) };
+        const content = Buffer.from(JSON.stringify(merged, null, 2)).toString('base64');
         await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { method:'PUT', headers, body: JSON.stringify({ message:`metrics ${day}`, content, sha }) });
       }
     } catch (e) { /* ignore */ }
