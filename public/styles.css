@@ -268,3 +268,11 @@ pre {
 
 .message-card .body { margin-top: 8px; font-size: 14px; line-height: 1.65; color: #e1dfea; }
 .message-card .meta { margin-top: 8px; font-size: 12px; color: #9692a8; line-height: 1.6; }
+@media (min-width: 900px) {
+  .card { padding: 28px 30px; }
+  .message-card { padding: 18px 14px; }
+  .message-card .head strong { font-size: 17px; }
+  .message-card .body { font-size: 15px; }
+  .table td, .table th { font-size: 14px; padding: 15px 14px; }
+  .card-title { font-size: 11px; margin-bottom: 20px; }
+}
