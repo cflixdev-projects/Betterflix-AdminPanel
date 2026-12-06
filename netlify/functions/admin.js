@@ -46,6 +46,7 @@ exports.handler = async (event) => {
     else if (payload.target?.accountId) target.accountId = String(payload.target.accountId).slice(0, 128);
     else if (payload.target?.guest) target.guest = true;
     let push = { ok: false, error: "no fcm tokens" };
+    let sentCount = 0;
     try {
       const { blobs } = await store.list({ prefix: "sessions/" });
       const tokens = [];
@@ -62,10 +63,14 @@ exports.handler = async (event) => {
         if (matches) tokens.push(sess.fcmToken);
       }
       const uniq = [...new Set(tokens)];
+      sentCount = uniq.length;
       if (uniq.length) push = await sendFcm(uniq, title, message);
       else push = { ok: false, error: "no fcm tokens" };
     } catch (e) { push = { ok: false, error: String(e.message || e) }; }
-    return json(200, { ok: true, push });
+    const id = "push-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
+    const record = { id, title, message, target, platforms: Array.isArray(payload.platforms)?payload.platforms:[], createdAt: Date.now(), ok: !!push.ok, sent: sentCount, error: push.error || null };
+    try { await store.setJSON(`pushes/${id}`, record); } catch (e) {}
+    return json(200, { ok: true, push: { ...push, sent: sentCount, id } });
   }
 
   if (action === "send") {

@@ -254,6 +254,7 @@ function initPanel() {
     renderTarget();
     renderMessages();
     renderHistory();
+    renderPushHistory();
     renderUsage();
     renderBuilds();
   };
@@ -407,6 +408,33 @@ function initPanel() {
     }).join("");
   };
 
+  const renderPushHistory = () => {
+    const list = (state.pushes || []).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const isOpen = !!window.__pushHistoryOpen;
+    const shown = isOpen ? list : list.slice(0, 3);
+    $("noPushHistory").hidden = list.length > 0;
+    $("pushHistory").innerHTML = shown.map((p) => {
+      const t = p.target || {};
+      const tgt = t.installId ? "Install " + t.installId
+        : t.accountId ? "Account " + t.accountId
+          : t.guest ? "Guests only" : "All";
+      const platforms = (p.platforms && p.platforms.length) ? p.platforms.join(" + ") : "All platforms";
+      const status = p.ok ? `<span class="pill online">sent</span>` : `<span class="pill offline">failed</span>`;
+      return `<div class="message-card">
+        <div class="head">
+          <strong>${esc(p.title || "Push")}</strong>
+          ${status}
+          <span class="muted">${fmt(p.createdAt)}</span>
+        </div>
+        <div>${esc(p.message || "")}</div>
+        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}${p.sent ? ` - ${p.sent} device(s)` : ""}</div>
+        ${p.error && !p.ok ? `<div class="muted">Error: ${esc(p.error)}</div>` : ""}
+      </div>`;
+    }).join("") + (list.length > 3 ? `<div style="margin-top:8px;"><button class="btn tiny" type="button" id="pushHistoryToggle">${isOpen ? "Show less" : `Show all (${list.length - 3} more)`}</button></div>` : "");
+    const hb = $("pushHistoryToggle");
+    if (hb) hb.onclick = () => { window.__pushHistoryOpen = !window.__pushHistoryOpen; renderPushHistory(); };
+  };
+
   const renderHistory = () => {
     const list = (state.messages || []).filter((m) => m.deleted);
     const isOpen = !!window.__historyOpen;
@@ -529,6 +557,7 @@ function initPanel() {
       const res = await api("/api/admin", payload);
       const p = res.push || {};
       log(p.ok ? ("Push sent (" + (p.sent||0) + ")") : ("Push error: " + (p.error||"unknown")));
+      if (p.ok) { form.elements.message.value = ""; form.elements.title.value = ""; load().catch(()=>{}); }
     } catch (e) { log("Push error: " + e.message); }
   });
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
@@ -560,11 +589,7 @@ function initPanel() {
       { label: form.b1label.value.trim(), url: form.b1url.value.trim() },
       { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
     ].filter((b) => b.label);
-    const platforms = [];
-    if (!target) {
-      if (form.windows.checked) platforms.push("windows");
-      if (form.android.checked) platforms.push("android");
-    }
+    const platforms = target?.platform ? [target.platform] : ["windows","android"];
     try {
       const res = await api("/api/admin", {
         action: "send",
@@ -572,8 +597,8 @@ function initPanel() {
         message: form.message.value.trim(),
         buttons,
         platforms,
-        once: form.once.checked,
-        dismissible: form.dismissible.checked,
+        once: true,
+        dismissible: true,
         target: target ? { installId: target.installId } : {},
       });
       if (res.message) {
