@@ -147,37 +147,70 @@ function initPanel() {
     const legend = $("usageLegend");
     if (!el) return;
     if (!days.length) { el.innerHTML = '<div class="muted">Noch keine Nutzungsdaten.</div>'; if(legend) legend.innerHTML=''; return; }
-    const max = Math.max(1, ...days.map((d) => d.total || 0));
-    const W = Math.max(600, days.length * 28);
-    const H = 180;
-    const padL = 28, padR = 10, padT = 10, padB = 28;
+
+    window.__usageZoom = window.__usageZoom || 44;
+    const groupW = Math.max(28, Math.min(90, window.__usageZoom));
+    const H = 240;
+    const padL = 38, padR = 16, padT = 16, padB = 34;
+    const W = Math.max(640, padL + padR + days.length * groupW);
     const iw = W - padL - padR;
     const ih = H - padT - padB;
-    const bw = Math.max(6, (iw / days.length) - 6);
+    const max = Math.max(1, ...days.map((d) => Math.max(d.windows || 0, d.android || 0, d.total || 0)));
+
+    const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i).map((v) => {
+      const y = padT + ih - (v / max) * ih;
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="4 4"/>
+      <text x="${padL-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="#8a86a3">${v}</text>`;
+    }).join("");
+
     const bars = days.map((d, i) => {
-      const x = padL + i * (iw / days.length) + 3;
-      const totalH = ((d.total || 0) / max) * ih;
+      const gx = padL + i * groupW;
+      const gap = 4;
+      const bw = Math.max(6, (groupW - gap * 3) / 2);
       const winH = ((d.windows || 0) / max) * ih;
       const andH = ((d.android || 0) / max) * ih;
-      const y0 = padT + ih - totalH;
-      const yWin = padT + ih - winH;
-      const yAnd = yWin - andH;
-      const label = (d.day || "").slice(5);
-      const showLabel = i % 3 === 0 || i === days.length - 1;
+      const winX = gx + gap;
+      const andX = winX + bw + 2;
+      const winY = padT + ih - winH;
+      const andY = padT + ih - andH;
+      const date = (d.day || "");
+      const label = date ? (date.slice(8,10) + "." + date.slice(5,7)) : "";
+      const showLabel = groupW >= 40 ? true : (i % 2 === 0);
       return `
         <g>
-          <rect x="${x.toFixed(1)}" y="${yWin.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="3" fill="#7c3aed"></rect>
-          <rect x="${x.toFixed(1)}" y="${yAnd.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="3" fill="#22c55e"></rect>
-          ${showLabel ? `<text x="${(x + bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#8a86a3">${esc(label)}</text>` : ""}
-          <title>${esc(d.day)}\nWindows: ${d.windows||0}\nAndroid: ${d.android||0}\nGesamt: ${d.total||0}</title>
+          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${date} Windows (EXE): ${d.windows||0}</title></rect>
+          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${date} Android (APK): ${d.android||0}</title></rect>
+          ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
         </g>`;
     }).join("");
-    const ticks = [0, Math.ceil(max/2), max].map((v) => {
-      const y = padT + ih - (v/max)*ih;
-      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="3 4"/><text x="${padL-4}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8a86a3">${v}</text>`;
-    }).join("");
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:${H}px;display:block;">${ticks}${bars}</svg>`;
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Tipp: Hover für Details</span>`;
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen · horizontal scrollen für Zeitraum</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn tiny" type="button" id="usageZoomOut">-</button>
+          <button class="btn tiny" type="button" id="usageZoomIn">+</button>
+        </div>
+      </div>
+      <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;padding-bottom:6px;border:1px solid #26233a;border-radius:12px;background:#12101a;">
+        <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#12101a"></rect>
+          ${ticks}
+          <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550" />
+          ${bars}
+        </svg>
+      </div>`;
+
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag</span>`;
+
+    const sc = $("usageScroll");
+    if (sc) {
+      sc.onwheel = (e) => { e.preventDefault(); window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom || 44) + (e.deltaY < 0 ? 6 : -6))); renderUsage(); };
+      if (!window.__usageScrolledOnce) { sc.scrollLeft = 0; window.__usageScrolledOnce = true; }
+    }
+    const zin = $("usageZoomIn"); const zout = $("usageZoomOut");
+    if (zin) zin.onclick = () => { window.__usageZoom = Math.min(90, (window.__usageZoom || 44) + 8); renderUsage(); };
+    if (zout) zout.onclick = () => { window.__usageZoom = Math.max(28, (window.__usageZoom || 44) - 8); renderUsage(); };
   };
 
   const render = () => {
@@ -378,6 +411,16 @@ function initPanel() {
   };
 
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
+  const exportBtn = $("exportUsage");
+  if (exportBtn) exportBtn.addEventListener("click", () => {
+    const data = { exportedAt: new Date().toISOString(), usageDays: state.usageDays || [], sessions: state.sessions || [] };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "betterflix-usage-" + new Date().toISOString().slice(0,10) + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
   $("logout").addEventListener("click", async () => {
     try { await api("/api/admin", { action: "logout" }); } catch (e) { }
     location.replace("/");

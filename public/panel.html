@@ -107,7 +107,10 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Nutzung (letzte 30 Tage)</div>
+      <div class="card-title" style="display:flex;align-items:center;gap:10px;">
+        <span>Nutzung (letzte 30 Tage)</span>
+        <button class="btn tiny" type="button" id="exportUsage" style="margin-left:auto;">Export JSON</button>
+      </div>
       <p class="muted">Tägliche App-Öffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
       <div id="usageChart" style="width:100%;overflow-x:auto;padding:8px 0;"></div>
       <div id="usageLegend" class="muted" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;"></div>
