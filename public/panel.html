@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico?v=6" sizes="any">
 <link rel="icon" type="image/png" href="/icon.png?v=6">
 <link rel="apple-touch-icon" href="/icon.png?v=6">
-<link rel="stylesheet" href="/styles.css?v=38">
+<link rel="stylesheet" href="/styles.css?v=39">
 </head>
 <body>
 
@@ -31,11 +31,11 @@
     </div>
 
     <section class="card">
-      <div class="card-title">Nutzer <span id="sessionCount" class="muted"></span></div>
+      <div class="card-title">Users <span id="sessionCount" class="muted"></span></div>
       <p class="muted">online = seen in last 5 minutes - offline = longer ago</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Last seen</th><th>Nutzer</th><th>Devices (Plattform · Version · IP)</th></tr></thead>
+          <thead><tr><th>Last seen</th><th>User</th><th>Devices (platform · version · IP)</th></tr></thead>
           <tbody id="sessions"></tbody>
         </table>
       </div>
@@ -47,7 +47,7 @@
       
       <div class="table-wrap">
         <table>
-          <thead><tr><th>IP</th><th>Bis</th><th>Message</th><th>Action</th></tr></thead>
+          <thead><tr><th>IP</th><th>Until</th><th>Message</th><th>Action</th></tr></thead>
           <tbody id="blockedIps"></tbody>
         </table>
       </div>
@@ -114,7 +114,7 @@
       </div>
       <p class="muted">Daily app opens (once per install per day) - Windows (EXE) vs Android (APK).</p>
       <div id="usageChart" style="width:100%;overflow-x:auto;padding:8px 0;"></div>
-      <div id="usageLegend" class="muted" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;"></div>
+      <div id="usageLegend" class="muted"></div>
     </section>
 
     <section class="card">
@@ -161,6 +161,6 @@
   </div>
 </div>
 <div id="toasts" class="toasts"></div>
-<script src="/app.js?v=38"></script>
+<script src="/app.js?v=39"></script>
 </body>
 </html>

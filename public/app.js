@@ -6,11 +6,11 @@ const fmt = (ts) => (ts ? new Date(ts).toLocaleString("de-DE") : "-");
 const ago = (ts) => {
   if (!ts) return "-";
   const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
-  if (min < 1) return "gerade";
-  if (min < 60) return `vor ${min} min`;
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
   const hours = Math.round(min / 60);
-  if (hours < 24) return `vor ${hours} h`;
-  return `vor ${Math.round(hours / 24)} d`;
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
 };
 
 // Any admin call can expire the session. On the panel that means back to the
@@ -179,9 +179,9 @@ function initPanel() {
     $("ipCount").textContent = `${list.length}`;
     $("blockedIps").innerHTML = list.map((b) => `<tr>
       <td>${esc(b.ip)}</td>
-      <td>${b.until ? esc(fmt(b.until)) : "dauerhaft"}</td>
+      <td>${b.until ? esc(fmt(b.until)) : "permanent"}</td>
       <td class="muted">${esc(b.message || "")}</td>
-      <td><button class="btn tiny" data-ipunblock="${esc(b.ip)}">Entsperren</button></td>
+      <td><button class="btn tiny" data-ipunblock="${esc(b.ip)}">Unblock</button></td>
     </tr>`).join("");
   };
 
@@ -244,9 +244,9 @@ function initPanel() {
 
     const y = (v) => padT + ih - (Math.max(0, v) / max) * ih;
     const grid = ticks.map((v) => `<line x1="${padL}" y1="${y(v).toFixed(1)}" x2="${W-padR}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? "#332e4d" : "#262239"}" stroke-dasharray="${v === 0 ? "0" : "4 5"}"/>`).join("");
-    const axis = ticks.map((v) => `<text x="${axisW-8}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#9a96b4">${fmtInt(v)}</text>`).join("");
+    const axis = ticks.map((v) => `<text x="${axisW-8}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end" font-size="11.5" fill="#9a96b4">${fmtInt(v)}</text>`).join("");
     const avgY = y(avg);
-    const avgLine = `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W-padR}" y2="${avgY.toFixed(1)}" stroke="#f0c040" stroke-width="1" stroke-dasharray="2 4" opacity=".5"/><text x="${(W-padR-4).toFixed(1)}" y="${(avgY-6).toFixed(1)}" text-anchor="end" font-size="10" fill="#f0c040" opacity=".85">avg ${avg.toFixed(1)}</text>`;
+    const avgLine = `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W-padR}" y2="${avgY.toFixed(1)}" stroke="#f0c040" stroke-width="1" stroke-dasharray="2 4" opacity=".5"/><text x="${(W-padR-4).toFixed(1)}" y="${(avgY-6).toFixed(1)}" text-anchor="end" font-size="11" fill="#f0c040" opacity=".85">avg ${avg.toFixed(1)}</text>`;
 
     const tipOf = (d) => {
       const date = d.day || "";
@@ -273,15 +273,15 @@ function initPanel() {
       const showLabel = groupW >= 46 ? true : (i % 2 === 0);
       const tip = tipOf(d);
       if (date && date.slice(8,10) === "01") {
-        monthMarks.push(`<line x1="${gx.toFixed(1)}" y1="${padT}" x2="${gx.toFixed(1)}" y2="${padT+ih}" stroke="#332e4d"/><text x="${(gx+3).toFixed(1)}" y="${padT-10}" font-size="10" fill="#8a86a3">${date.slice(5,7)}/${date.slice(0,4)}</text>`);
+        monthMarks.push(`<line x1="${gx.toFixed(1)}" y1="${padT}" x2="${gx.toFixed(1)}" y2="${padT+ih}" stroke="#332e4d"/><text x="${(gx+3).toFixed(1)}" y="${padT-10}" font-size="11" fill="#8a86a3">${date.slice(5,7)}/${date.slice(0,4)}</text>`);
       }
       return `
         <g>
           ${(isToday || isPeak) ? `<rect x="${(gx+1).toFixed(1)}" y="${padT}" width="${(groupW-2).toFixed(1)}" height="${ih}" rx="7" fill="${isToday ? "rgba(124,111,255,.10)" : "rgba(240,192,64,.06)"}"/>` : ""}
           ${series.win ? `<rect class="ubar" data-tip="${esc(tip)}" x="${winX.toFixed(1)}" y="${y(d.windows||0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>` : ""}
           ${series.and ? `<rect class="ubar" data-tip="${esc(tip)}" x="${andX.toFixed(1)}" y="${y(d.android||0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>` : ""}
-          ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-14}" text-anchor="middle" font-size="10" fill="${isToday ? "#c9c4ff" : "#9a96ad"}" font-weight="${isToday ? "600" : "400"}">${label}</text>` : ""}
-          ${isToday ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-30}" text-anchor="middle" font-size="9" fill="#a99fff">today</text>` : ""}
+          ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-14}" text-anchor="middle" font-size="11" fill="${isToday ? "#c9c4ff" : "#9a96ad"}" font-weight="${isToday ? "600" : "400"}">${label}</text>` : ""}
+          ${isToday ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-30}" text-anchor="middle" font-size="10" fill="#a99fff">today</text>` : ""}
         </g>`;
     }).join("");
     const marks = monthMarks.join("");
@@ -405,7 +405,7 @@ function initPanel() {
       if (!byKey.has(key)) {
         const group = {
           accountId: session.accountId || "",
-          name: session.accountId ? (session.accountName || session.accountId) : "Gast",
+          name: session.accountId ? (session.accountName || session.accountId) : "Guest",
           guest: !session.accountId,
           devices: [],
         };
@@ -615,12 +615,12 @@ function initPanel() {
       const b = blocked.find((x) => (u.uid && x.uid === u.uid) || (u.email && x.email && x.email.toLowerCase() === String(u.email).toLowerCase()) || (x.username && u.username && x.username.toLowerCase() === String(u.username).toLowerCase()));
             const blockedLabel = b
         ? (b.deleted
-            ? (b.finalDeleted ? "endgueltig geloescht" : (b.deleteAt && b.deleteAt > now ? `deaktiviert (${Math.max(0, Math.ceil((b.deleteAt-now)/86400000))} T.)` : "deaktiviert"))
+            ? (b.finalDeleted ? "permanently deleted" : (b.deleteAt && b.deleteAt > now ? `deactivated (${Math.max(0, Math.ceil((b.deleteAt-now)/86400000))}d)` : "deactivated"))
             : (b.until && b.until > now ? `blocked until ${fmt(b.until)}` : "blocked"))
         : "";
       const status = b ? `<span class="pill offline">${esc(blockedLabel)}</span>` : `<span class="pill ${isOnline ? "online" : "offline"}">${isOnline ? "online" : "offline"}</span>`;
       const action = b
-        ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
+        ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Restore" : "Unblock"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Block</button>
              <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Delete</button>
@@ -776,7 +776,7 @@ function initPanel() {
       const ip = ipBtn.dataset.ipblock || "";
       const message = prompt("Message for this device/IP:", "This device was blocked.");
       if (message === null) return;
-      const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
+      const duration = prompt("Block duration in hours (empty = permanent):", "");
       if (duration === null) return;
       const hours = Number(duration);
       const until = hours > 0 ? Date.now() + hours * 3600000 : 0;
@@ -792,7 +792,7 @@ function initPanel() {
     if (!btn) return;
     const session = (state.sessions || []).find((s) => s.installId === btn.dataset.session);
     if (!session) return;
-    const who = session.accountName || (session.guest ? "Gast" : session.accountId);
+    const who = session.accountName || (session.guest ? "Guest" : session.accountId);
     target = {
       installId: session.installId,
       label: `An: ${who} - ${session.platform} ${session.version} - ${session.ip}`,
@@ -828,7 +828,7 @@ function initPanel() {
       if (message === null) return;
       let until = 0;
       if (!isDelete) {
-        const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
+        const duration = prompt("Block duration in hours (empty = permanent):", "");
         if (duration === null) return;
         const hours = Number(duration);
         until = hours > 0 ? Date.now() + hours * 3600000 : 0;

@@ -394,3 +394,36 @@ pre {
   .kpi-value { font-size: 23px; }
   .chart-scroll svg, .chart-axis svg { height: 300px; }
 }
+
+
+/* --------------------------- unified typography -------------------------- */
+table, td { font-size: 13.5px; }
+th { font-size: 11.5px; letter-spacing: 0.04em; }
+.sub { font-size: 11.5px; }
+.pill { font-size: 11.5px; }
+.delivery-list { font-size: 11.5px; }
+.hero-badge { font-size: 10.5px; }
+label { font-size: 12.5px; }
+.kpi-label, .kpi-note { font-size: 11.5px; }
+#usageLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 10px; font-size: 12.5px; }
+@media (min-width: 900px) {
+  table, td { font-size: 14px; }
+  th { font-size: 12px; }
+  .sub, .pill, .delivery-list, .kpi-label, .kpi-note { font-size: 12.5px; }
+  .hero-badge { font-size: 11px; }
+  label { font-size: 13px; }
+  #usageLegend { font-size: 13px; }
+}
+@media (min-width: 1200px) {
+  table, td { font-size: 15px; }
+  th { font-size: 13px; }
+  .muted { font-size: 13.5px; }
+  .sub, .pill, .delivery-list { font-size: 13px; }
+  .kpi-label, .kpi-note { font-size: 12.5px; }
+  label { font-size: 13.5px; }
+  #usageLegend { font-size: 13.5px; }
+}
+@media (min-width: 1500px) {
+  table, td { font-size: 16px; }
+  th { font-size: 13.5px; }
+}
