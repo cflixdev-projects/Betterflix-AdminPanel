@@ -150,8 +150,8 @@ function initPanel() {
 
     window.__usageZoom = window.__usageZoom || 44;
     const groupW = Math.max(28, Math.min(90, window.__usageZoom));
-    const H = 240;
-    const padL = 8, padR = 16, padT = 16, padB = 34;
+    const H = 280;
+    const padL = 10, padR = 18, padT = 20, padB = 40;
     const axisW = 42;
     const W = Math.max(500, padL + padR + days.length * groupW);
     const iw = W - padL - padR;
@@ -194,8 +194,8 @@ function initPanel() {
       const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Öffnung: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
-          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${esc(tip)}</title></rect>
-          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${esc(tip)}</title></rect>
+          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
+          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>
           ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
         </g>`;
     }).join("");
@@ -208,17 +208,17 @@ function initPanel() {
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
         </div>
       </div>
-      <div style="display:flex;border:1px solid #26233a;border-radius:12px;overflow:hidden;background:#12101a;">
+      <div style="display:flex;border:1px solid #3a2f5f;border-radius:14px;overflow:hidden;background:#100e18;box-shadow:0 8px 24px rgba(0,0,0,.25);">
         <div style="flex:0 0 ${axisW}px;background:#12101a;border-right:1px solid #26233a;z-index:2;">
           <svg viewBox="0 0 ${axisW} ${H}" style="width:${axisW}px;height:${H}px;display:block;">
-            <rect x="0" y="0" width="${axisW}" height="${H}" fill="#12101a"></rect>
+            <rect x="0" y="0" width="${axisW}" height="${H}" fill="#100e18"></rect>
             ${axis}
             <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550" />
           </svg>
         </div>
-        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;">
+        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;padding-bottom:2px;">
           <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
-            <rect x="0" y="0" width="${W}" height="${H}" fill="#12101a"></rect>
+            <defs><linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient><linearGradient id="gAnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="0" y="0" width="${W}" height="${H}" fill="#100e18"></rect>
             ${grid}
             <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550" />
             ${bars}

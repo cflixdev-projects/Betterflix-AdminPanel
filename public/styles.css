@@ -218,3 +218,11 @@ pre {
 
 /* hide netlify badge */
 #nl-badge-frame, [id^='nl-badge'], [id*='netlify-badge'], [data-netlify-badge], a[href*="netlify.com"][style*="position"], iframe[src*="netlify"], iframe[title*="Netlify"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+
+
+/* BetterFlix scrollbars (stronger) */
+* { scrollbar-width: auto !important; scrollbar-color: #8b5cf6 #181425 !important; }
+*::-webkit-scrollbar { width: 12px !important; height: 12px !important; }
+*::-webkit-scrollbar-track { background: #181425 !important; border-radius: 10px !important; border: 1px solid #2a2440 !important; }
+*::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #a78bfa, #6d28d9) !important; border-radius: 10px !important; border: 2px solid #181425 !important; min-height: 28px !important; }
+*::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c4b5fd, #7c3aed) !important; }
