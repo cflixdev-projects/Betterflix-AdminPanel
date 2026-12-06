@@ -191,7 +191,7 @@ function initPanel() {
       const date = (d.day || "");
       const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
-      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Öffnung: ${fmtTime(d.lastOpenAt)}`;
+      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Ã–ffnung: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
           <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
@@ -202,7 +202,7 @@ function initPanel() {
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen · horizontal scrollen · Datum/Zeit im Tooltip (deutsch)</div>
+        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen Â· horizontal scrollen Â· Datum/Zeit im Tooltip (deutsch)</div>
         <div style="display:flex;gap:8px;">
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
@@ -226,7 +226,7 @@ function initPanel() {
         </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag · linke Skala bleibt sichtbar</span>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag Â· linke Skala bleibt sichtbar</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
@@ -282,8 +282,8 @@ function initPanel() {
     const accounts = groups.filter((g) => !g.guest).length;
     const guests = groups.filter((g) => g.guest).length;
     $("sessionCount").textContent =
-      `${accounts} ${accounts === 1 ? "Konto" : "Konten"} · ${guests} ${guests === 1 ? "Gast" : "Gäste"} · ` +
-      `${sessions.length} Gerät${sessions.length === 1 ? "" : "e"}`;
+      `${accounts} ${accounts === 1 ? "Konto" : "Konten"} Â· ${guests} ${guests === 1 ? "Gast" : "GÃ¤ste"} Â· ` +
+      `${sessions.length} GerÃ¤t${sessions.length === 1 ? "" : "e"}`;
 
     const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
     const seenIpBlock = new Set();
@@ -311,12 +311,12 @@ function initPanel() {
         </div>`;
       };
       const devices = mainDevices.map((s)=>renderDevice(s,false)).join("") + oldDevices.map((s)=>renderDevice(s,true)).join("");
-      const toggle = oldDevices.length ? `<div><button class="btn tiny" type="button" data-toggle-old="${esc(group.accountId || group.devices[0].installId)}">Ältere Versionen anzeigen (${oldDevices.length})</button></div>` : "";
+      const toggle = oldDevices.length ? `<div><button class="btn tiny" type="button" data-toggle-old="${esc(group.accountId || group.devices[0].installId)}">Ã„ltere Versionen anzeigen (${oldDevices.length})</button></div>` : "";
       return `<tr>
-        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline — " + ago(latest.lastSeen)}</span></td>
+        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline â€” " + ago(latest.lastSeen)}</span></td>
         <td>
           <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Gast</span>' : ""}
-          <span class="sub">${group.devices.length} Gerät${group.devices.length === 1 ? "" : "e"}${group.accountId ? " · " + esc(group.accountId) : ""}</span>
+          <span class="sub">${group.devices.length} GerÃ¤t${group.devices.length === 1 ? "" : "e"}${group.accountId ? " Â· " + esc(group.accountId) : ""}</span>
         </td>
         <td>${devices}${toggle}</td>
       </tr>`;
@@ -328,7 +328,7 @@ function initPanel() {
         const olds = Array.from(cell.querySelectorAll('[data-old-device="1"]'));
         const show = olds.length && olds[0].style.display === "none";
         olds.forEach((el) => { el.style.display = show ? "" : "none"; });
-        btn.textContent = show ? "Ältere Versionen ausblenden" : `Ältere Versionen anzeigen (${olds.length})`;
+        btn.textContent = show ? "Ã„ltere Versionen ausblenden" : `Ã„ltere Versionen anzeigen (${olds.length})`;
       });
     });
   };
@@ -357,21 +357,21 @@ function initPanel() {
       const t = m.target || {};
       const tgt = t.installId ? "Install " + t.installId
         : t.accountId ? "Konto " + t.accountId
-          : t.guest ? "Nur Gäste" : "Alle";
+          : t.guest ? "Nur GÃ¤ste" : "Alle";
       const platforms = (m.platforms && m.platforms.length) ? m.platforms.join(" + ") : "Windows + Android";
       const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
       const seen = delivered.length
         ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} · ${esc(d.platform || "")} · ${fmt(d.at)}</span>`).join("")}</div>`
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â· ${esc(d.platform || "")} Â· ${fmt(d.at)}</span>`).join("")}</div>`
         : '<div class="muted">noch nicht angezeigt</div>';
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
           <span class="muted">${fmt(m.createdAt)}</span>
-          <button class="btn tiny danger" data-msg="${esc(m.id)}">Löschen</button>
+          <button class="btn tiny danger" data-msg="${esc(m.id)}">LÃ¶schen</button>
         </div>
         <div>${esc(m.message)}</div>
-        <div class="muted">Empfänger: <span class="target">${esc(tgt)}</span> · ${esc(platforms)} · ${m.once ? "nur einmal" : "immer wieder"}</div>
+        <div class="muted">EmpfÃ¤nger: <span class="target">${esc(tgt)}</span> Â· ${esc(platforms)} Â· ${m.once ? "nur einmal" : "immer wieder"}</div>
         <div class="muted">Angezeigt: ${delivered.length}</div>
         ${seen}
       </div>`;
@@ -406,7 +406,7 @@ function initPanel() {
         ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Sperren</button>
-             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Löschen</button>
+             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">LÃ¶schen</button>
            </div>`;
       return `<tr>
         <td>${status}</td>
@@ -427,12 +427,12 @@ function initPanel() {
       const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
       const seen = delivered.length
         ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} · ${esc(d.platform || "")} · ${fmt(d.at)}</span>`).join("")}</div>`
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â· ${esc(d.platform || "")} Â· ${fmt(d.at)}</span>`).join("")}</div>`
         : "";
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
-          <span class="muted">gelöscht ${fmt(m.deletedAt || m.createdAt)}</span>
+          <span class="muted">gelÃ¶scht ${fmt(m.deletedAt || m.createdAt)}</span>
         </div>
         <div>${esc(m.message)}</div>
         <div class="muted">Angezeigt: ${delivered.length}</div>
@@ -466,7 +466,7 @@ function initPanel() {
       const toggleId = targetId + "Toggle";
       const rows = visible.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Builds</td></tr>';
       const hiddenRows = hidden.map((b) => row(b).replace('<tr>', '<tr class="build-old" style="display:none;">')).join("");
-      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">Ältere anzeigen (${hidden.length})</button></td></tr>` : "";
+      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">Ã„ltere anzeigen (${hidden.length})</button></td></tr>` : "";
       $(targetId).innerHTML = rows + toggle + hiddenRows;
       const btn = $(toggleId);
       if (btn) btn.onclick = () => {
@@ -474,7 +474,7 @@ function initPanel() {
         const olds = tbody ? Array.from(tbody.querySelectorAll('.build-old')) : [];
         const show = olds.length && olds[0].style.display === 'none';
         olds.forEach((tr) => { tr.style.display = show ? 'table-row' : 'none'; });
-        btn.textContent = show ? 'Ältere ausblenden' : `Ältere anzeigen (${hidden.length})`;
+        btn.textContent = show ? 'Ã„ltere ausblenden' : `Ã„ltere anzeigen (${hidden.length})`;
       };
     };
     const win = builds.filter((b) => b.platform === "windows");
@@ -484,6 +484,9 @@ function initPanel() {
   };
 
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
+
+  const historyVisibleCountSlider = $('historyVisibleCount');
+  if (historyVisibleCountSlider) historyVisibleCountSlider.addEventListener('input', () => { renderHistory(); });
   const buildsVisibleCountSlider = $("buildsVisibleCount");
   if (buildsVisibleCountSlider) buildsVisibleCountSlider.addEventListener("input", () => { renderBuilds(); });
   const exportBtn = $("exportUsage");
@@ -540,13 +543,13 @@ function initPanel() {
 
   $("messages").addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-msg]");
-    if (!btn || !confirm("Nachricht löschen?")) return;
+    if (!btn || !confirm("Nachricht lÃ¶schen?")) return;
     try {
       await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
       pendingDeletes.add(btn.dataset.msg);
       applyPending();
       render();
-      log("Nachricht gelöscht.");
+      log("Nachricht gelÃ¶scht.");
     } catch (e) { log(e.message); }
   });
 
@@ -554,7 +557,7 @@ function initPanel() {
     const ipBtn = event.target.closest("button[data-ipblock]");
     if (ipBtn) {
       const ip = ipBtn.dataset.ipblock || "";
-      const message = prompt("Nachricht für dieses Gerät/IP:", "Dieses Gerät wurde gesperrt.");
+      const message = prompt("Nachricht fÃ¼r dieses GerÃ¤t/IP:", "Dieses GerÃ¤t wurde gesperrt.");
       if (message === null) return;
       const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
       if (duration === null) return;
@@ -575,7 +578,7 @@ function initPanel() {
     const who = session.accountName || (session.guest ? "Gast" : session.accountId);
     target = {
       installId: session.installId,
-      label: `An: ${who} · ${session.platform} ${session.version} · ${session.ip}`,
+      label: `An: ${who} Â· ${session.platform} ${session.version} Â· ${session.ip}`,
     };
     renderTarget();
     $("composer").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -604,7 +607,7 @@ function initPanel() {
             const defMsg = isDelete
         ? "Dein Konto wurde deaktiviert und wird in 3 Tagen endgueltig geloescht. Bei Fragen melde dich beim Support."
         : "Dein Konto wurde gesperrt. Bei Fragen melde dich beim Support.";
-      const message = prompt(isDelete ? "Lösch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
+      const message = prompt(isDelete ? "LÃ¶sch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
       if (message === null) return;
       let until = 0;
       if (!isDelete) {
@@ -621,7 +624,7 @@ function initPanel() {
           state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
         }
         renderUsers();
-        log((isDelete ? "Nutzer gelöscht/gesperrt: " : "Nutzer gesperrt: ") + (payload.username || payload.email || payload.uid));
+        log((isDelete ? "Nutzer gelÃ¶scht/gesperrt: " : "Nutzer gesperrt: ") + (payload.username || payload.email || payload.uid));
       } catch (e) { log(e.message); }
     } else {
       if (!confirm("Sperre aufheben?")) return;
@@ -639,7 +642,7 @@ function initPanel() {
     if (!btn) return;
     let message = "";
     if (btn.dataset.act === "block") {
-      message = prompt("Grund für die Sperre:", "Diese Version wird nicht mehr unterstützt.");
+      message = prompt("Grund fÃ¼r die Sperre:", "Diese Version wird nicht mehr unterstÃ¼tzt.");
       if (message === null) return;
     }
     try {
@@ -654,7 +657,7 @@ function initPanel() {
         render();
       });
       log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +
-          " - die App übernimmt es beim nächsten Check (bis zu 60 s).");
+          " - die App Ã¼bernimmt es beim nÃ¤chsten Check (bis zu 60 s).");
     } catch (e) { log(e.message); }
   };
 

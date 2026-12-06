@@ -101,7 +101,13 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Verlauf (gelöschte Nachrichten)</div>
+            <div class="card-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span>Verlauf (gelöschte Nachrichten)</span>
+        <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#9a96ad;">Anzeigen
+          <input id="historyVisibleCount" type="range" min="0" max="20" value="0" style="width:120px;">
+          <span id="historyVisibleCountLabel">0</span>
+        </label>
+      </div>
       <div id="history" class="stack"></div>
       <p id="noHistory" class="muted" hidden>Noch kein Verlauf.</p>
     </section>
