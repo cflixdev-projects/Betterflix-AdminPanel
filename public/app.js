@@ -116,7 +116,16 @@ function initPanel() {
     el.className = "toast " + (type || "");
     el.textContent = message;
     wrap.appendChild(el);
-    setTimeout(() => { el.style.animation = "toastOut .22s ease-in forwards"; setTimeout(() => el.remove(), 220); }, 3200);
+    let leaving = false;
+    const dismiss = () => {
+      if (leaving) return;
+      leaving = true;
+      el.style.animation = "toastOut .55s cubic-bezier(.4,0,.2,1) forwards";
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+      setTimeout(() => el.remove(), 800);
+    };
+    const timer = setTimeout(dismiss, 3400);
+    el.addEventListener("click", () => { clearTimeout(timer); dismiss(); });
   }
 
   // Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
