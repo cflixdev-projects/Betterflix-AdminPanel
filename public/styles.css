@@ -207,3 +207,7 @@ pre {
   .main { padding: 6px 12px 40px; }
   .card { padding: 16px; }
 }
+
+
+/* hide netlify badge */
+[data-netlify-badge], a[href*="netlify.com"][style*="position"], iframe[src*="netlify"]{display:none!important;}
