@@ -88,6 +88,27 @@ function initPanel() {
   window.__showHidden = !!window.__showHidden;
 
   const log = (text) => { $("log").textContent = text || "(no output)"; };
+  function uiConfirm(message, opts) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById("confirmModal");
+      const msg = document.getElementById("confirmMsg");
+      const title = document.getElementById("confirmTitle");
+      const ok = document.getElementById("confirmOk");
+      const cancel = document.getElementById("confirmCancel");
+      if (!modal || !msg || !ok || !cancel) { resolve(window.confirm(message)); return; }
+      title.textContent = (opts && opts.title) || "Confirm";
+      msg.textContent = message || "";
+      ok.textContent = (opts && opts.okText) || "Delete";
+      ok.className = "btn " + ((opts && opts.okClass) || "danger");
+      modal.hidden = false;
+      const cleanup = (val) => { modal.hidden = true; ok.onclick = null; cancel.onclick = null; modal.onclick = null; document.removeEventListener("keydown", onKey); resolve(val); };
+      const onKey = (e) => { if (e.key === "Escape") cleanup(false); };
+      cancel.onclick = () => cleanup(false);
+      ok.onclick = () => cleanup(true);
+      modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+      document.addEventListener("keydown", onKey);
+    });
+  }
   function showToast(message, type) {
     const wrap = document.getElementById("toasts");
     if (!wrap) return;
@@ -95,7 +116,7 @@ function initPanel() {
     el.className = "toast " + (type || "");
     el.textContent = message;
     wrap.appendChild(el);
-    setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(-6px)"; setTimeout(() => el.remove(), 180); }, 3200);
+    setTimeout(() => { el.style.animation = "toastOut .22s ease-in forwards"; setTimeout(() => el.remove(), 220); }, 3200);
   }
 
   // Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
@@ -634,7 +655,9 @@ function initPanel() {
 
   $("messages").addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-msg]");
-    if (!btn || !confirm("Delete message?")) return;
+    if (!btn) return;
+    const ok = await uiConfirm("Delete this message?", { title: "Delete message", okText: "Delete", okClass: "danger" });
+    if (!ok) return;
     try {
       await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
       pendingDeletes.add(btn.dataset.msg);
@@ -718,7 +741,8 @@ function initPanel() {
         const umsg=(isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid); log(umsg); showToast(isDelete ? "User deleted/blocked" : "User blocked","ok");
       } catch (e) { log(e.message); }
     } else {
-      if (!confirm("Sperre aufheben?")) return;
+      const ok = await uiConfirm("Remove this IP block?", { title: "Unblock IP", okText: "Unblock", okClass: "primary" });
+      if (!ok) return;
       try {
         await api("/api/admin", { action: "unblockUser", ...payload });
         state.blockedUsers = (state.blockedUsers || []).filter((b) => !((b.uid && payload.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase()) || (b.username && payload.username && b.username.toLowerCase()===payload.username.toLowerCase())));

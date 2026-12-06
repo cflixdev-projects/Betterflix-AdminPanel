@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico?v=6" sizes="any">
 <link rel="icon" type="image/png" href="/icon.png?v=6">
 <link rel="apple-touch-icon" href="/icon.png?v=6">
-<link rel="stylesheet" href="/styles.css?v=29">
+<link rel="stylesheet" href="/styles.css?v=30">
 </head>
 <body>
 
@@ -150,7 +150,17 @@
 
 <p id="boot" class="boot">Checking session...</p>
 
+<div id="confirmModal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-title" id="confirmTitle">Confirm</div>
+    <div class="modal-msg" id="confirmMsg"></div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="confirmCancel">Cancel</button>
+      <button class="btn danger" type="button" id="confirmOk">Delete</button>
+    </div>
+  </div>
+</div>
 <div id="toasts" class="toasts"></div>
-<script src="/app.js?v=29"></script>
+<script src="/app.js?v=30"></script>
 </body>
 </html>
