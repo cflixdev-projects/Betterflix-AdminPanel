@@ -2,6 +2,7 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { json, isAuthed } = require("../../lib/auth");
 const { deleteFirebaseAuthUser, sendBanEmail, sendFcm } = require("../../lib/notify");
+const { sign } = require("../../lib/restore");
 
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
@@ -157,10 +158,19 @@ exports.handler = async (event) => {
     try {
       const subject = isDelete ? "BetterFlix Konto deaktiviert (Loeschung in 3 Tagen)" : "BetterFlix Konto gesperrt";
       const lines = [blocked.message, ""];
+      let restoreUrl = "";
+      if (isDelete) {
+        try {
+          const token = sign({ key, uid, email, exp: Date.now() + 3 * 24 * 60 * 60 * 1000 });
+          restoreUrl = "https://betterflix-admin.netlify.app/api/restore?token=" + encodeURIComponent(token);
+        } catch (e) { }
+      }
       if (isDelete) {
         const delDate = new Date(blocked.deleteAt).toLocaleString("de-DE");
         lines.push(`Dein Konto ist jetzt deaktiviert und wird am ${delDate} endgueltig geloescht.`);
-        lines.push("Wenn du es wiederherstellen moechtest, kontaktiere den Support innerhalb von 3 Tagen.");
+        lines.push("Wenn du es wiederherstellen moechtest, nutze diesen Link innerhalb von 3 Tagen:");
+        if (restoreUrl) lines.push(restoreUrl);
+        lines.push("Oder kontaktiere den Support.");
         if (watchHistory.length) {
           lines.push("", "Deine Watch-History:");
           for (const h of watchHistory.slice(0, 100)) {

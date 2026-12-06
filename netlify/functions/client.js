@@ -52,6 +52,16 @@ exports.handler = async (event) => {
         lastSeen: now,
       });
     } catch (e) { }
+
+    // Track daily opens (one marker per install per day) for admin graph.
+    try {
+      const day = new Date(now).toISOString().slice(0,10);
+      const dayKey = `opens/${day}/${install}`;
+      const exists = await store.get(dayKey, { type: "json" });
+      if (!exists) {
+        await store.setJSON(dayKey, { day, installId: install, platform, accountId, accountName: accountName || "", ts: now });
+      }
+    } catch (e) { }
   }
 
   // Delivery receipt: the app reports which message it displayed.

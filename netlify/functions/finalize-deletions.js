@@ -1,5 +1,6 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { deleteFirebaseAuthUser, sendBanEmail } = require("../../lib/notify");
+const { sign } = require("../../lib/restore");
 
 // Scheduled via netlify.toml. Finalizes deactivated accounts after 3 days.
 exports.handler = async (event) => {
@@ -11,6 +12,32 @@ exports.handler = async (event) => {
     for (const blob of blobs) {
       const b = await store.get(blob.key, { type: "json" });
       if (!b || !b.deleted || b.finalDeleted) continue;
+      // Reminder ~24h before final deletion
+      if (b.deleteAt && b.deleteAt > now && (b.deleteAt - now) <= 24*60*60*1000 && !b.reminderSentAt) {
+        try {
+          const token = sign({ key: blob.key, uid: b.uid, email: b.email, exp: b.deleteAt });
+          const restoreUrl = "https://betterflix-admin.netlify.app/api/restore?token=" + encodeURIComponent(token);
+          const lines = [
+            "Dein BetterFlix-Konto wird in weniger als 24 Stunden endgueltig geloescht.",
+            "",
+            b.message || "",
+            "",
+            "Wenn du dein Konto behalten willst, stelle es hier wieder her:",
+            restoreUrl,
+          ];
+          if (Array.isArray(b.watchHistory) && b.watchHistory.length) {
+            lines.push("", "Deine Watch-History (Kopie):");
+            for (const h of b.watchHistory.slice(0, 200)) {
+              const title = h.showTitle || h.title || "-";
+              const meta = h.isMovie ? "Film" : `S${h.season||0} E${h.episode||0}`;
+              lines.push(`- ${title} (${meta})`);
+            }
+          }
+          await sendBanEmail(b.email, "BetterFlix: Konto wird bald endgueltig geloescht", lines.join("\n"));
+          b.reminderSentAt = now;
+          await store.setJSON(blob.key, b);
+        } catch (e) { /* ignore */ }
+      }
       if (!b.deleteAt || b.deleteAt > now) continue;
 
       try {

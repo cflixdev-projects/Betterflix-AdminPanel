@@ -141,6 +141,45 @@ function initPanel() {
     </tr>`).join("");
   };
 
+  const renderUsage = () => {
+    const days = state.usageDays || [];
+    const el = $("usageChart");
+    const legend = $("usageLegend");
+    if (!el) return;
+    if (!days.length) { el.innerHTML = '<div class="muted">Noch keine Nutzungsdaten.</div>'; if(legend) legend.innerHTML=''; return; }
+    const max = Math.max(1, ...days.map((d) => d.total || 0));
+    const W = Math.max(600, days.length * 28);
+    const H = 180;
+    const padL = 28, padR = 10, padT = 10, padB = 28;
+    const iw = W - padL - padR;
+    const ih = H - padT - padB;
+    const bw = Math.max(6, (iw / days.length) - 6);
+    const bars = days.map((d, i) => {
+      const x = padL + i * (iw / days.length) + 3;
+      const totalH = ((d.total || 0) / max) * ih;
+      const winH = ((d.windows || 0) / max) * ih;
+      const andH = ((d.android || 0) / max) * ih;
+      const y0 = padT + ih - totalH;
+      const yWin = padT + ih - winH;
+      const yAnd = yWin - andH;
+      const label = (d.day || "").slice(5);
+      const showLabel = i % 3 === 0 || i === days.length - 1;
+      return `
+        <g>
+          <rect x="${x.toFixed(1)}" y="${yWin.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="3" fill="#7c3aed"></rect>
+          <rect x="${x.toFixed(1)}" y="${yAnd.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="3" fill="#22c55e"></rect>
+          ${showLabel ? `<text x="${(x + bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#8a86a3">${esc(label)}</text>` : ""}
+          <title>${esc(d.day)}\nWindows: ${d.windows||0}\nAndroid: ${d.android||0}\nGesamt: ${d.total||0}</title>
+        </g>`;
+    }).join("");
+    const ticks = [0, Math.ceil(max/2), max].map((v) => {
+      const y = padT + ih - (v/max)*ih;
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="3 4"/><text x="${padL-4}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8a86a3">${v}</text>`;
+    }).join("");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:${H}px;display:block;">${ticks}${bars}</svg>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Tipp: Hover für Details</span>`;
+  };
+
   const render = () => {
     $("storageNote").hidden = !!state.storage;
     renderSessions();
@@ -149,6 +188,7 @@ function initPanel() {
     renderTarget();
     renderMessages();
     renderHistory();
+    renderUsage();
     renderBuilds();
   };
 

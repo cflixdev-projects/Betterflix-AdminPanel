@@ -76,6 +76,25 @@ exports.handler = async (event) => {
   blockedUsers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   blockedIps.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
+  // Daily open stats for last 30 days (for graph)
+  const usageDays = [];
+  if (store) {
+    const now = Date.now();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(now - i * 86400000);
+      const day = d.toISOString().slice(0, 10);
+      try {
+        const opens = await listAll(store, `opens/${day}/`);
+        const windows = opens.filter((o) => o.platform === "windows").length;
+        const android = opens.filter((o) => o.platform === "android").length;
+        const uniqueUsers = new Set(opens.map((o) => o.accountId || o.installId).filter(Boolean)).size;
+        usageDays.push({ day, windows, android, total: windows + android, uniqueUsers });
+      } catch (e) {
+        usageDays.push({ day, windows: 0, android: 0, total: 0, uniqueUsers: 0 });
+      }
+    }
+  }
+
   return json(200, {
     ok: true,
     storage: !!store,
@@ -87,5 +106,6 @@ exports.handler = async (event) => {
     messages,
     overrides,
     deliveries,
+    usageDays,
   });
 };

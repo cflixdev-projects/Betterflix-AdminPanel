@@ -22,6 +22,11 @@
   to = "/.netlify/functions/client"
   status = 200
 
+[[redirects]]
+  from = "/api/restore"
+  to = "/.netlify/functions/restore"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
