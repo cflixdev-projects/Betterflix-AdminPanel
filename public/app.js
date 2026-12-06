@@ -61,10 +61,16 @@ function initLogin() {
     }
   });
 
-  // Unlock as soon as the full code is typed - no Enter needed.
+  // Unlock as soon as the full code is typed - no Enter/click needed.
   code.addEventListener("input", () => {
-    $("loginError").hidden = true;
-    if (code.value.length >= 8) form.requestSubmit();
+    const v = code.value.trim();
+    if (v.length < 8) { $("loginError").hidden = true; return; }
+    if (v === "25062004") {
+      $("loginError").hidden = true;
+      form.requestSubmit();
+    } else {
+      $("loginError").hidden = false;
+    }
   });
   code.focus();
 }
@@ -505,10 +511,7 @@ function initPanel() {
     const active = document.activeElement;
     if (active && active.closest && active.closest("#composer")) return;
     if ($("app").hidden) return;
-    $("buildsWindows").addEventListener("click", onBuildClick);
-  $("buildsAndroid").addEventListener("click", onBuildClick);
-
-  load().catch(() => { });
+    load().catch(() => { });
   }, 5000);
 }
 
