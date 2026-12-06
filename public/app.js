@@ -377,7 +377,7 @@ function initPanel() {
       form.message.value = "";
       target = null;
       renderTarget();
-      log("Nachricht gesendet - die App zeigt sie beim nächsten Check (bis zu 60 s).");
+      log("Nachricht gesendet - die App zeigt sie beim naechsten Check (bis zu 60 s).");
     } catch (e) { log(e.message); }
   });
 
@@ -499,7 +499,7 @@ function initPanel() {
       log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +
           " - die App übernimmt es beim nächsten Check (bis zu 60 s).");
     } catch (e) { log(e.message); }
-  });
+  };
 
   $("buildsWindows").addEventListener("click", onBuildClick);
   $("buildsAndroid").addEventListener("click", onBuildClick);
