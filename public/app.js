@@ -394,7 +394,7 @@ function initPanel() {
         <div class="head">
           <strong>${esc(m.title)}</strong>
           <span class="muted">${fmt(m.createdAt)}</span>
-          <button class="btn tiny danger" data-msg="${esc(m.id)}">Lschen</button>
+          <button class="btn tiny danger" data-msg="${esc(m.id)}">Delete</button>
         </div>
         <div>${esc(m.message)}</div>
         <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
@@ -456,7 +456,7 @@ function initPanel() {
         ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Block</button>
-             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Lschen</button>
+             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Delete</button>
            </div>`;
       return `<tr>
         <td>${status}</td>
@@ -512,6 +512,22 @@ function initPanel() {
     renderList(and, "buildsAndroid");
   };
 
+
+  const sendPushOnlyBtn = $("sendPushOnly");
+  if (sendPushOnlyBtn) sendPushOnlyBtn.addEventListener("click", async () => {
+    const form = $("composer");
+    const title = (form.elements.title.value || "BetterFlix").trim();
+    const message = (form.elements.message.value || "").trim();
+    if (!message) { log("Push: message missing"); return; }
+    const platforms = target?.platform ? [target.platform] : ["windows","android"];
+    const payload = { action: "sendPush", title, message, platforms };
+    if (target) { if (target.installId) payload.target = { installId: target.installId }; else if (target.accountId) payload.target = { accountId: target.accountId }; else if (target.guest) payload.target = { guest: true }; }
+    try {
+      const res = await api("/api/admin", payload);
+      const p = res.push || {};
+      log(p.ok ? ("Push sent (" + (p.sent||0) + ")") : ("Push error: " + (p.error||"unknown")));
+    } catch (e) { log("Push error: " + e.message); }
+  });
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
 
   const historyVisibleCountSlider = $('historyVisibleCount');
