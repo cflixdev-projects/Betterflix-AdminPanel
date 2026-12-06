@@ -17,53 +17,53 @@
   <header class="hero panel-hero">
     <div class="hero-badge">Admin Panel</div>
     <h1>Better<span>Flix</span></h1>
-    <p id="who">Nur für den Betreiber</p>
+    <p id="who">Operator access only</p>
     <div class="hero-actions">
       <button class="btn tiny" id="reload" type="button">Reload</button>
-      <button class="btn tiny" id="logout" type="button">Abmelden</button>
+      <button class="btn tiny" id="logout" type="button">Log out</button>
     </div>
   </header>
 
   <main class="main wide">
     <div id="storageNote" class="notice" hidden>
-      Storage nicht verbunden: Netlify Blobs ist für dieses Projekt noch nicht verfügbar.
+      Storage not connected: Netlify Blobs is not available for this project.</div>
       Sessions, messages and bans work after this repo is connected in Netlify.
     </div>
 
     <section class="card">
       <div class="card-title">Nutzer <span id="sessionCount" class="muted"></span></div>
-      <p class="muted">online = in den letzten 5 Minuten gesehen · offline = länger her</p>
+      <p class="muted">online = seen in last 5 minutes - offline = longer ago</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Last seen</th><th>Nutzer</th><th>Devices (Plattform · Version · IP)</th></tr></thead>
           <tbody id="sessions"></tbody>
         </table>
       </div>
-      <p id="noSessions" class="muted" hidden>Noch keine Sitzungen gemeldet.</p>
+      <p id="noSessions" class="muted" hidden>No sessions reported.</p>
     </section>
 
     <section class="card">
-      <div class="card-title">Gesperrte IPs / Devices <span id="ipCount" class="muted"></span></div>
-      <p class="muted">IP-Sperre blockt das Gerät/Netzwerk (MAC-Adressen sind im Web nicht sichtbar, deshalb IP).</p>
+      <div class="card-title">Blocked IPs <span id="ipCount" class="muted"></span></div>
+      <p class="muted">IP block blocks the device/network (MAC addresses are not visible on web).</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>IP</th><th>Bis</th><th>Message</th><th>Action</th></tr></thead>
           <tbody id="blockedIps"></tbody>
         </table>
       </div>
-      <p id="noBlockedIps" class="muted" hidden>Keine IP gesperrt.</p>
+      <p id="noBlockedIps" class="muted" hidden>No blocked IPs.</p>
     </section>
 
     <section class="card">
-      <div class="card-title">Alle Konten <span id="userCount" class="muted"></span></div>
-      <p class="muted">Alle registrierten Konten (Firebase). Status kommt aus den letzten Sitzungen.</p>
+      <div class="card-title">All accounts <span id="userCount" class="muted"></span></div>
+      <p class="muted">All registered accounts. Status comes from recent sessions.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Status</th><th>Benutzername</th><th>E-Mail</th><th>UID</th><th>Action</th></tr></thead>
+          <thead><tr><th>Status</th><th>Username</th><th>Email</th><th>UID</th><th>Action</th></tr></thead>
           <tbody id="users"></tbody>
         </table>
       </div>
-      <p id="noUsers" class="muted" hidden>Keine Konten gefunden.</p>
+      <p id="noUsers" class="muted" hidden>No accounts found.</p>
     </section>
 
     <section class="card">
@@ -89,7 +89,7 @@
         </div>
         <div class="actions">
           <button class="btn primary" type="submit">Send (In-App)</button>
-          <button class="btn" type="button" id="clearTarget" hidden>Empfänger entfernen</button>
+          <button class="btn" type="button" id="clearTarget" hidden>Clear target</button>
         </div>
       </form>
     </section>
@@ -97,7 +97,7 @@
     <section class="card">
       <div class="card-title">Active messages</div>
       <div id="messages" class="stack"></div>
-      <p id="noMessages" class="muted" hidden>Keine Message aktiv.</p>
+      <p id="noMessages" class="muted" hidden>No active messages.</p>
     </section>
 
     <section class="card">
@@ -117,7 +117,7 @@
         <span>Usage (last 30 days)</span>
         <button class="btn tiny" type="button" id="exportUsage" style="margin-left:auto;">Export JSON</button>
       </div>
-      <p class="muted">Tägliche App-Öffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
+      <p class="muted">Daily app opens (once per install per day) - Windows (EXE) vs Android (APK).</p>
       <div id="usageChart" style="width:100%;overflow-x:auto;padding:8px 0;"></div>
       <div id="usageLegend" class="muted" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;"></div>
     </section>
@@ -160,7 +160,7 @@
   </main>
 </section>
 
-<p id="boot" class="boot">Prüfe Sitzung…</p>
+<p id="boot" class="boot">Checking session...</p>
 
 <script src="/app.js?v=9"></script>
 </body>

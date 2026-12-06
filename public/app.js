@@ -23,7 +23,7 @@ async function api(path, body) {
   } : {});
   if (res.status === 401) {
     location.replace("/");
-    throw new Error("Nicht angemeldet");
+    throw new Error("Not logged in");
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
@@ -84,7 +84,7 @@ function initPanel() {
   const openGroups = new Set();
   const openBuilds = new Set();
 
-  const log = (text) => { $("log").textContent = text || "(keine Ausgabe)"; };
+  const log = (text) => { $("log").textContent = text || "(no output)"; };
 
   // Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
   // the admin just made. Keep local changes for two minutes or until the
@@ -148,7 +148,7 @@ function initPanel() {
     const el = $("usageChart");
     const legend = $("usageLegend");
     if (!el) return;
-    if (!days.length) { el.innerHTML = '<div class="muted">Noch keine Nutzungsdaten.</div>'; if(legend) legend.innerHTML=''; return; }
+    if (!days.length) { el.innerHTML = '<div class="muted">No usage data yet.</div>'; if(legend) legend.innerHTML=''; return; }
 
     window.__usageZoom = window.__usageZoom || 44;
     const groupW = Math.max(28, Math.min(90, window.__usageZoom));
@@ -379,7 +379,7 @@ function initPanel() {
           <button class="btn tiny danger" data-msg="${esc(m.id)}">LÃ¶schen</button>
         </div>
         <div>${esc(m.message)}</div>
-        <div class="muted">EmpfÃ¤nger: <span class="target">${esc(tgt)}</span> Â- ${esc(platforms)} Â- ${m.once ? "nur einmal" : "repeat"}</div>
+        <div class="muted">EmpfÃ¤nger: <span class="target">${esc(tgt)}</span> Â- ${esc(platforms)} Â- ${m.once ? "once" : "repeat"}</div>
         <div class="muted">Shown: ${delivered.length}</div>
         ${seen}
       </div>`;
@@ -407,7 +407,7 @@ function initPanel() {
             const blockedLabel = b
         ? (b.deleted
             ? (b.finalDeleted ? "endgueltig geloescht" : (b.deleteAt && b.deleteAt > now ? `deaktiviert (${Math.max(0, Math.ceil((b.deleteAt-now)/86400000))} T.)` : "deaktiviert"))
-            : (b.until && b.until > now ? `gesperrt bis ${fmt(b.until)}` : "gesperrt"))
+            : (b.until && b.until > now ? `blocked until ${fmt(b.until)}` : "blocked"))
         : "";
       const status = b ? `<span class="pill offline">${esc(blockedLabel)}</span>` : `<span class="pill ${isOnline ? "online" : "offline"}">${isOnline ? "online" : "offline"}</span>`;
       const action = b
@@ -547,19 +547,19 @@ function initPanel() {
       form.message.value = "";
       target = null;
       renderTarget();
-      log("Nachricht gesendet - die App zeigt sie beim naechsten Check (bis zu 60 s).");
+      log("Message sent - the app will show it on the next check (up to 60s).");
     } catch (e) { log(e.message); }
   });
 
   $("messages").addEventListener("click", async (event) => {
     const btn = event.target.closest("button[data-msg]");
-    if (!btn || !confirm("Nachricht lÃ¶schen?")) return;
+    if (!btn || !confirm("Delete message?")) return;
     try {
       await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
       pendingDeletes.add(btn.dataset.msg);
       applyPending();
       render();
-      log("Nachricht gelÃ¶scht.");
+      log("Message deleted.");
     } catch (e) { log(e.message); }
   });
 
@@ -567,7 +567,7 @@ function initPanel() {
     const ipBtn = event.target.closest("button[data-ipblock]");
     if (ipBtn) {
       const ip = ipBtn.dataset.ipblock || "";
-      const message = prompt("Nachricht fÃ¼r dieses GerÃ¤t/IP:", "Dieses GerÃ¤t wurde gesperrt.");
+      const message = prompt("Message for this device/IP:", "This device was blocked.");
       if (message === null) return;
       const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
       if (duration === null) return;
@@ -577,7 +577,7 @@ function initPanel() {
         const res = await api("/api/admin", { action: "blockIp", ip, message, until });
         state.blockedIps = [res.blocked, ...(state.blockedIps || []).filter((b) => b.ip !== ip)];
         renderBlockedIps();
-        log("IP gesperrt: " + ip);
+        log("IP blocked: " + ip);
       } catch (e) { log(e.message); }
       return;
     }
@@ -600,7 +600,7 @@ function initPanel() {
       await api("/api/admin", { action: "unblockIp", ip: btn.dataset.ipunblock });
       state.blockedIps = (state.blockedIps || []).filter((b) => b.ip !== btn.dataset.ipunblock);
       renderBlockedIps();
-      log("IP entsperrt: " + btn.dataset.ipunblock);
+      log( "IP unblocked: " + btn.dataset.ipunblock);
     } catch (e) { log(e.message); }
   });
 
@@ -615,9 +615,9 @@ function initPanel() {
     if (btn.dataset.useract === "block" || btn.dataset.useract === "delete") {
       const isDelete = btn.dataset.useract === "delete";
             const defMsg = isDelete
-        ? "Dein Account wurde deaktiviert und wird in 3 Tagen endgueltig geloescht. Bei Fragen melde dich beim Support."
-        : "Dein Account wurde gesperrt. Bei Fragen melde dich beim Support.";
-      const message = prompt(isDelete ? "LÃ¶sch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
+        ? "Your account was deactivated and will be permanently deleted in 3 days. Contact support if you have questions."
+        : "Your account was blocked. Contact support if you have questions.";
+      const message = prompt(isDelete ? "Delete message (shown in app):" : "Message to user (shown in app):", defMsg);
       if (message === null) return;
       let until = 0;
       if (!isDelete) {
@@ -634,7 +634,7 @@ function initPanel() {
           state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
         }
         renderUsers();
-        log((isDelete ? "Nutzer gelÃ¶scht/gesperrt: " : "Nutzer gesperrt: ") + (payload.username || payload.email || payload.uid));
+        log((isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid));
       } catch (e) { log(e.message); }
     } else {
       if (!confirm("Sperre aufheben?")) return;
@@ -642,7 +642,7 @@ function initPanel() {
         await api("/api/admin", { action: "unblockUser", ...payload });
         state.blockedUsers = (state.blockedUsers || []).filter((b) => !((b.uid && payload.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase()) || (b.username && payload.username && b.username.toLowerCase()===payload.username.toLowerCase())));
         renderUsers();
-        log("Nutzer entsperrt: " + (payload.username || payload.email || payload.uid));
+        log( "User unblocked: " + (payload.username || payload.email || payload.uid));
       } catch (e) { log(e.message); }
     }
   });
@@ -652,7 +652,7 @@ function initPanel() {
     if (!btn) return;
     let message = "";
     if (btn.dataset.act === "block") {
-      message = prompt("Grund fÃ¼r die Sperre:", "Diese Version wird nicht mehr unterstÃ¼tzt.");
+      message = prompt("Reason for block:", "This version is no longer supported.");
       if (message === null) return;
     }
     try {
@@ -667,7 +667,7 @@ function initPanel() {
         render();
       });
       log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +
-          " - die App Ã¼bernimmt es beim nÃ¤chsten Check (bis zu 60 s).");
+          " - the app will apply it on the next check (up to 60s).");
     } catch (e) { log(e.message); }
   };
 
