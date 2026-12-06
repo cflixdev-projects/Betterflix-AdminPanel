@@ -147,7 +147,8 @@ function initPanel() {
   };
 
   const renderUsage = () => {
-    const days = state.usageDays || [];
+    const startDay = "2026-12-06";
+    const days = (state.usageDays || []).filter((d) => (d.day || "") >= startDay).slice().sort((a,b)=>String(a.day||"").localeCompare(String(b.day||"")));
     const el = $("usageChart");
     const legend = $("usageLegend");
     if (!el) return;
@@ -294,9 +295,9 @@ function initPanel() {
     const verNum = (v) => String(v||"").split(".").map((n)=>parseInt(n,10)||0);
     const verCmp = (a,b)=>{const A=verNum(a),B=verNum(b); for(let i=0;i<Math.max(A.length,B.length);i++){const d=(A[i]||0)-(B[i]||0); if(d) return d;} return 0;};
     const hidden = hiddenGroups();
-    const visibleGroups = window.__showHidden ? groups : groups.filter(g => !hidden.has(g.accountId || g.devices[0].installId || g.name));
-    const hiddenCount = groups.length - visibleGroups.length;
-    $("sessions").innerHTML = (hiddenCount > 0 ? `<tr><td colspan="3" class="muted">${hiddenCount} hidden <button class="btn tiny" type="button" id="toggleHiddenGroups">${window.__showHidden ? "Hide hidden" : "Show hidden"}</button></td></tr>` : "") + visibleGroups.map((group) => {
+    const visibleGroups = window.__showHidden ? groups.filter(g => hidden.has(g.accountId || g.devices[0].installId || g.name)) : groups.filter(g => !hidden.has(g.accountId || g.devices[0].installId || g.name));
+    const hiddenCount = groups.filter(g => hidden.has(g.accountId || g.devices[0].installId || g.name)).length;
+    $("sessions").innerHTML = (hiddenCount > 0 || window.__showHidden ? `<tr><td colspan="3" class="muted">${window.__showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden`} <button class="btn tiny" type="button" id="toggleHiddenGroups">${window.__showHidden ? "Back" : "Show hidden"}</button></td></tr>` : "") + visibleGroups.map((group) => {
       const latest = group.devices[0];
       const latestVer = group.devices.reduce((best,s)=> verCmp(s.version,best)>0 ? s.version : best, latest.version||"0");
       const groupKey = group.accountId || group.devices[0].installId || group.name;
@@ -360,18 +361,22 @@ function initPanel() {
 
   const renderTarget = () => {
     const chip = $("targetChip");
-
     if (!target) {
       chip.hidden = true;
       $("clearTarget").hidden = true;
-
+      const pb = $("sendPushOnly"); if (pb) { pb.disabled = false; pb.title = ""; pb.style.opacity = ""; }
       return;
     }
     chip.hidden = false;
     $("clearTarget").hidden = false;
     chip.textContent = target.label;
-    // One device is targeted: platform filters would only confuse.
-
+    const pb = $("sendPushOnly");
+    if (pb) {
+      const isWin = target.platform === "windows";
+      pb.disabled = isWin;
+      pb.title = isWin ? "Push not available for Windows EXE" : "";
+      pb.style.opacity = isWin ? "0.5" : "";
+    }
   };
 
   const renderMessages = () => {

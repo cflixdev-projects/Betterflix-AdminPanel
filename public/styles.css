@@ -59,7 +59,7 @@ body {
 .hero h1 span { color: var(--accent); }
 .hero p { margin-top: 8px; color: var(--muted2); font-size: 13px; }
 .hero-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
-.hero-actions .btn { padding: 7px 14px; font-size: 12px; font-weight: 400; border-radius: 8px; background: transparent; color: var(--muted2); }
+.hero-actions .btn { padding: 6px 12px; font-size: 12px; font-weight: 400; border-radius: 8px; background: transparent; color: var(--muted2); min-width: 0; }
 .hero-actions .btn:hover { color: var(--text); border-color: rgba(255,255,255,0.16); }
 
 /* ------------------------------- layout ----------------------------- */
@@ -234,7 +234,7 @@ pre {
 .table th { font-weight: 500; color: var(--muted2); font-size: 11px; padding-bottom: 14px; }
 .device-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:6px 0; }
 .device-line + .device-line { border-top: 1px solid var(--border); }
-.message-card { padding:14px 0; border-bottom:1px solid var(--border); }
+.message-card { padding:16px 4px; border-bottom:1px solid var(--border); }
 .message-card .head { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
 .message-card .head strong { font-weight:500; }
 .target { color: var(--text); }
@@ -246,8 +246,8 @@ pre {
   .main { padding: 6px 12px 40px; }
   .card { padding: 18px; }
   .card-title { margin-bottom: 14px; }
-  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top: 10px; }
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top: 14px; }
   .table { min-width: 560px; }
   .row { flex-direction:column; align-items:stretch; }
-  .hero-actions { flex-direction:column; align-items:stretch; }
+  .hero-actions { flex-direction:row; align-items:center; justify-content:center; }
 }
