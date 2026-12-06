@@ -193,7 +193,7 @@ function initPanel() {
       const date = (d.day || "");
       const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
-      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Ã–ffnung: ${fmtTime(d.lastOpenAt)}`;
+      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte ffnung: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
           <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
@@ -204,7 +204,7 @@ function initPanel() {
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen Â- horizontal scrollen Â- Datum/Zeit im Tooltip (deutsch)</div>
+        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen - horizontal scrollen - Datum/Zeit im Tooltip (deutsch)</div>
         <div style="display:flex;gap:8px;">
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
@@ -228,7 +228,7 @@ function initPanel() {
         </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag Â- linke Skala bleibt sichtbar</span>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag - linke Skala bleibt sichtbar</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
@@ -284,8 +284,7 @@ function initPanel() {
     const accounts = groups.filter((g) => !g.guest).length;
     const guests = groups.filter((g) => g.guest).length;
     $("sessionCount").textContent =
-      `${accounts} ${accounts === 1 ? "Account" : "Accounts"} Â- ${guests} ${guests === 1 ? "Gast" : "GÃ¤ste"} Â- ` +
-      `${sessions.length} GerÃ¤t${sessions.length === 1 ? "" : "e"}`;
+      `${accounts} ${accounts === 1 ? "account" : "accounts"} - ${guests} ${guests === 1 ? "guest" : "guests"} - ${sessions.length} device${sessions.length === 1 ? "" : "s"}`;
 
     const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
     const seenIpBlock = new Set();
@@ -343,19 +342,18 @@ function initPanel() {
 
   const renderTarget = () => {
     const chip = $("targetChip");
-    const platformBoxes = document.querySelectorAll(
-      '#composer input[name="windows"], #composer input[name="android"]');
+
     if (!target) {
       chip.hidden = true;
       $("clearTarget").hidden = true;
-      platformBoxes.forEach((box) => { box.disabled = false; });
+
       return;
     }
     chip.hidden = false;
     $("clearTarget").hidden = false;
     chip.textContent = target.label;
     // One device is targeted: platform filters would only confuse.
-    platformBoxes.forEach((box) => { box.disabled = true; });
+
   };
 
   const renderMessages = () => {
@@ -365,25 +363,49 @@ function initPanel() {
       const t = m.target || {};
       const tgt = t.installId ? "Install " + t.installId
         : t.accountId ? "Account " + t.accountId
-          : t.guest ? "Nur GÃ¤ste" : "All";
+          : t.guest ? "Nur Gste" : "All";
       const platforms = (m.platforms && m.platforms.length) ? m.platforms.join(" + ") : "Windows + Android";
       const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
       const seen = delivered.length
         ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â- ${esc(d.platform || "")} Â- ${fmt(d.at)}</span>`).join("")}</div>`
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} - ${esc(d.platform || "")} - ${fmt(d.at)}</span>`).join("")}</div>`
         : '<div class="muted">not shown yet</div>';
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
           <span class="muted">${fmt(m.createdAt)}</span>
-          <button class="btn tiny danger" data-msg="${esc(m.id)}">LÃ¶schen</button>
+          <button class="btn tiny danger" data-msg="${esc(m.id)}">Lschen</button>
         </div>
         <div>${esc(m.message)}</div>
-        <div class="muted">EmpfÃ¤nger: <span class="target">${esc(tgt)}</span> Â- ${esc(platforms)} Â- ${m.once ? "once" : "repeat"}</div>
+        <div class="muted">Empfnger: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
         <div class="muted">Shown: ${delivered.length}</div>
         ${seen}
       </div>`;
     }).join("");
+  };
+
+  const renderHistory = () => {
+    const list = (state.messages || []).filter((m) => m.deleted);
+    const isOpen = !!window.__historyOpen;
+    const shown = isOpen ? list : list.slice(0, 3);
+    $("noHistory").hidden = list.length > 0;
+    $("history").innerHTML = shown.map((m) => {
+      const t = m.target || {};
+      const tgt = t.installId ? "Install " + t.installId
+        : t.accountId ? "Account " + t.accountId
+          : t.guest ? "Guests only" : "All";
+      const platforms = (m.platforms && m.platforms.length) ? m.platforms.join(" + ") : "Windows + Android";
+      return `<div class="message-card" style="opacity:.75;">
+        <div class="head">
+          <strong>${esc(m.title)}</strong>
+          <span class="muted">${fmt(m.createdAt)}</span>
+        </div>
+        <div>${esc(m.message)}</div>
+        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}</div>
+      </div>`;
+    }).join("") + (list.length > 3 ? `<div style="margin-top:8px;"><button class="btn tiny" type="button" id="historyToggle">${isOpen ? "Show less" : `Show all (${list.length - 3} more)`}</button></div>` : "");
+    const hb = $("historyToggle");
+    if (hb) hb.onclick = () => { window.__historyOpen = !window.__historyOpen; renderHistory(); };
   };
 
   const renderUsers = () => {
@@ -414,7 +436,7 @@ function initPanel() {
         ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Block</button>
-             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">LÃ¶schen</button>
+             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Lschen</button>
            </div>`;
       return `<tr>
         <td>${status}</td>
@@ -428,27 +450,6 @@ function initPanel() {
 
   // Deleted messages stay here with who received them: deleting only stops
   // the app from showing it, the history stays.
-  const renderHistory = () => {
-    const list = (state.messages || []).filter((m) => m.deleted);
-    $("noHistory").hidden = list.length > 0;
-    $("history").innerHTML = list.map((m) => {
-      const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
-      const seen = delivered.length
-        ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â- ${esc(d.platform || "")} Â- ${fmt(d.at)}</span>`).join("")}</div>`
-        : "";
-      return `<div class="message-card">
-        <div class="head">
-          <strong>${esc(m.title)}</strong>
-          <span class="muted">gelÃ¶scht ${fmt(m.deletedAt || m.createdAt)}</span>
-        </div>
-        <div>${esc(m.message)}</div>
-        <div class="muted">Shown: ${delivered.length}</div>
-        ${seen}
-      </div>`;
-    }).join("");
-  };
-
   const renderBuilds = () => {
     const builds = state.registry?.builds || [];
     const overrides = state.overrides || [];
@@ -458,7 +459,7 @@ function initPanel() {
       const message = override ? override.message : b.message;
       const actions = override
         ? `<div class="action-btns"><button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="unblock">Activate</button></div>`
-        : `<div class="action-btns"><button class="btn tiny danger" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="block">Block</button><button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="deprecate">Deprecated</button></div>`;
+        : `<div class="action-btns"><button class="btn tiny danger" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="block">Block</button><button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="deprecate">Deprecate</button></div>`;
       return `<tr>
         <td>${esc(b.id)}</td><td>${esc(b.version)}</td>
         <td><span class="pill ${esc(status)}">${esc(status)}</span>${override ? '<span class="sub">Override</span>' : ""}</td>
@@ -466,16 +467,14 @@ function initPanel() {
         <td>${actions}</td>
       </tr>`;
     };
-    const limit = Math.max(1, Math.min(6, Number(($("buildsVisibleCount")||{}).value || 3)));
-    const label = $("buildsVisibleCountLabel"); if (label) label.textContent = String(limit);
     const renderList = (arr, targetId) => {
-      const visible = arr.slice(0, limit);
-      const hidden = arr.slice(limit);
+      const visible = arr.slice(0, 3);
+      const hidden = arr.slice(3);
       const toggleId = targetId + "Toggle";
       const isOpen = openBuilds.has(targetId);
       const rows = visible.map(row).join("") || '<tr><td colspan="5" class="muted">No builds</td></tr>';
       const hiddenRows = hidden.map((b) => row(b).replace('<tr>', `<tr class="build-old" style="display:${isOpen ? 'table-row' : 'none'};">`)).join("");
-      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">${isOpen ? 'Hide older' : 'Show older'} (${hidden.length})</button></td></tr>` : "";
+      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">${isOpen ? 'Show less' : `Show all (${hidden.length} more)`}</button></td></tr>` : "";
       $(targetId).innerHTML = rows + toggle + hiddenRows;
       const btn = $(toggleId);
       if (btn) btn.onclick = () => {
@@ -484,7 +483,7 @@ function initPanel() {
         const show = !openBuilds.has(targetId);
         if (show) openBuilds.add(targetId); else openBuilds.delete(targetId);
         olds.forEach((tr) => { tr.style.display = show ? 'table-row' : 'none'; });
-        btn.textContent = (show ? 'Hide older' : 'Show older') + ` (${hidden.length})`;
+        btn.textContent = show ? 'Show less' : `Show all (${hidden.length} more)`;
       };
     };
     const win = builds.filter((b) => b.platform === "windows");
@@ -497,8 +496,7 @@ function initPanel() {
 
   const historyVisibleCountSlider = $('historyVisibleCount');
   if (historyVisibleCountSlider) historyVisibleCountSlider.addEventListener('input', () => { renderHistory(); });
-  const buildsVisibleCountSlider = $("buildsVisibleCount");
-  if (buildsVisibleCountSlider) buildsVisibleCountSlider.addEventListener("input", () => { renderBuilds(); });
+
   const exportBtn = $("exportUsage");
   if (exportBtn) exportBtn.addEventListener("click", () => {
     const data = { exportedAt: new Date().toISOString(), usageDays: state.usageDays || [], sessions: state.sessions || [] };
@@ -588,7 +586,7 @@ function initPanel() {
     const who = session.accountName || (session.guest ? "Gast" : session.accountId);
     target = {
       installId: session.installId,
-      label: `An: ${who} Â- ${session.platform} ${session.version} Â- ${session.ip}`,
+      label: `An: ${who} - ${session.platform} ${session.version} - ${session.ip}`,
     };
     renderTarget();
     $("composer").scrollIntoView({ behavior: "smooth", block: "center" });

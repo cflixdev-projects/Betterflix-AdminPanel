@@ -226,3 +226,26 @@ pre {
 *::-webkit-scrollbar-track { background: #181425 !important; border-radius: 10px !important; border: 1px solid #2a2440 !important; }
 *::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #a78bfa, #6d28d9) !important; border-radius: 10px !important; border: 2px solid #181425 !important; min-height: 28px !important; }
 *::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c4b5fd, #7c3aed) !important; }
+
+/* spacing/typography polish */
+.table td, .table th { padding: 12px 10px; vertical-align: top; }
+.table th { font-weight: 500; color: var(--muted2); font-size: 11px; }
+.device-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:6px 0; }
+.device-line + .device-line { border-top: 1px solid var(--border); }
+.message-card { padding:14px 0; border-bottom:1px solid var(--border); }
+.message-card .head { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+.message-card .head strong { font-weight:500; }
+.target { color: var(--text); }
+.log { font-size:12px; line-height:1.6; }
+
+@media (max-width: 720px) {
+  .hero { padding: 28px 16px 20px; }
+  .hero h1 { font-size: 30px; }
+  .main { padding: 6px 12px 40px; }
+  .card { padding: 18px; }
+  .card-title { margin-bottom: 14px; }
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .table { min-width: 560px; }
+  .row { flex-direction:column; align-items:stretch; }
+  .hero-actions { flex-direction:column; align-items:stretch; }
+}
