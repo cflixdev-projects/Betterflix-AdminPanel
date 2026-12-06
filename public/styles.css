@@ -361,7 +361,7 @@ pre {
 .kpi-value { font-size: 21px; font-weight: 700; color: #f4f4f7; line-height: 1.12; }
 .kpi-value.win { color: #b9a6ff; }
 .kpi-value.and { color: #5fe39a; }
-.kpi-sub { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted2); }
+.kpi-note { font-size: 11px; font-weight: 500; color: var(--muted2); }
 .usage-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .usage-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: #151320; color: var(--muted2); font: inherit; font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }

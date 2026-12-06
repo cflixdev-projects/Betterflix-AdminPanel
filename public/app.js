@@ -306,7 +306,7 @@ function initPanel() {
         <div class="kpi"><span class="kpi-label">Windows</span><span class="kpi-value win">${fmtInt(sumWin)}</span></div>
         <div class="kpi"><span class="kpi-label">Android</span><span class="kpi-value and">${fmtInt(sumAnd)}</span></div>
         <div class="kpi"><span class="kpi-label">Daily average</span><span class="kpi-value">${avg.toFixed(1)}</span></div>
-        <div class="kpi"><span class="kpi-label">Peak day</span><span class="kpi-value">${fmtInt(totalOf(peak))}<span class="kpi-sub">${peak && peak.day ? fmtDE(peak.day).slice(0,5) : ""}</span></span></div>
+        <div class="kpi"><span class="kpi-label">Peak day</span><span class="kpi-value">${fmtInt(totalOf(peak))}</span><span class="kpi-note">${peak && peak.day ? fmtDE(peak.day).slice(0,5) : ""}</span></div>
       </div>
       <div class="usage-toolbar">
         <div class="usage-toggles">
@@ -338,8 +338,8 @@ function initPanel() {
             <rect x="0" y="0" width="${W}" height="${H}" fill="#0f0e17"></rect>
             ${grid}
             ${marks}
-            ${avgLine}
             ${bars}
+            ${avgLine}
             ${trend}
             <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550"/>
           </svg>
