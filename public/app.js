@@ -83,6 +83,9 @@ function initPanel() {
   let target = null;
   const openGroups = new Set();
   const openBuilds = new Set();
+  function hiddenGroups(){ try { return new Set(JSON.parse(localStorage.getItem("bf_hidden_groups")||"[]")); } catch(e){ return new Set(); } }
+  function saveHiddenGroups(set){ try { localStorage.setItem("bf_hidden_groups", JSON.stringify(Array.from(set))); } catch(e){} }
+  window.__showHidden = !!window.__showHidden;
 
   const log = (text) => { $("log").textContent = text || "(no output)"; };
 
@@ -204,7 +207,7 @@ function initPanel() {
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen - horizontal scrollen - Datum/Zeit im Tooltip (deutsch)</div>
+        <div class="muted" style="font-size:12px;">Scroll to zoom. Drag/scroll horizontally.</div>
         <div style="display:flex;gap:8px;">
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
@@ -290,7 +293,10 @@ function initPanel() {
     const seenIpBlock = new Set();
     const verNum = (v) => String(v||"").split(".").map((n)=>parseInt(n,10)||0);
     const verCmp = (a,b)=>{const A=verNum(a),B=verNum(b); for(let i=0;i<Math.max(A.length,B.length);i++){const d=(A[i]||0)-(B[i]||0); if(d) return d;} return 0;};
-    $("sessions").innerHTML = groups.map((group) => {
+    const hidden = hiddenGroups();
+    const visibleGroups = window.__showHidden ? groups : groups.filter(g => !hidden.has(g.accountId || g.devices[0].installId || g.name));
+    const hiddenCount = groups.length - visibleGroups.length;
+    $("sessions").innerHTML = (hiddenCount > 0 ? `<tr><td colspan="3" class="muted">${hiddenCount} hidden <button class="btn tiny" type="button" id="toggleHiddenGroups">${window.__showHidden ? "Hide hidden" : "Show hidden"}</button></td></tr>` : "") + visibleGroups.map((group) => {
       const latest = group.devices[0];
       const latestVer = group.devices.reduce((best,s)=> verCmp(s.version,best)>0 ? s.version : best, latest.version||"0");
       const groupKey = group.accountId || group.devices[0].installId || group.name;
@@ -320,12 +326,26 @@ function initPanel() {
       return `<tr>
         <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline - " + ago(latest.lastSeen)}</span></td>
         <td>
-          <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Guest</span>' : ""}
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Guest</span>' : ""}
+            <button class="btn tiny" type="button" data-hide-group="${esc(group.accountId || group.devices[0].installId || group.name)}">${hidden.has(group.accountId || group.devices[0].installId || group.name) ? "Unhide" : "Hide"}</button>
+          </div>
           <span class="sub">${group.devices.length} device${group.devices.length === 1 ? "" : "s"}${group.accountId ? " - " + esc(group.accountId) : ""}</span>
         </td>
         <td>${devices}${toggle}</td>
       </tr>`;
     }).join("");
+    const thg = $("toggleHiddenGroups");
+    if (thg) thg.onclick = () => { window.__showHidden = !window.__showHidden; renderSessions(); };
+    document.querySelectorAll("[data-hide-group]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-hide-group") || "";
+        const set = hiddenGroups();
+        if (set.has(key)) set.delete(key); else set.add(key);
+        saveHiddenGroups(set);
+        renderSessions();
+      });
+    });
     document.querySelectorAll("[data-toggle-old]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-toggle-old") || "";
@@ -377,7 +397,7 @@ function initPanel() {
           <button class="btn tiny danger" data-msg="${esc(m.id)}">Lschen</button>
         </div>
         <div>${esc(m.message)}</div>
-        <div class="muted">Empfnger: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
+        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
         <div class="muted">Shown: ${delivered.length}</div>
         ${seen}
       </div>`;
