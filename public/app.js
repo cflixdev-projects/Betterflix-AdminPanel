@@ -431,13 +431,34 @@ function initPanel() {
         <td>${actions}</td>
       </tr>`;
     };
+    const limit = Math.max(1, Math.min(6, Number(($("buildsVisibleCount")||{}).value || 3)));
+    const label = $("buildsVisibleCountLabel"); if (label) label.textContent = String(limit);
+    const renderList = (arr, targetId) => {
+      const visible = arr.slice(0, limit);
+      const hidden = arr.slice(limit);
+      const toggleId = targetId + "Toggle";
+      const rows = visible.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Builds</td></tr>';
+      const hiddenRows = hidden.map((b) => row(b).replace('<tr>', '<tr class="build-old" style="display:none;">')).join("");
+      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">Ältere anzeigen (${hidden.length})</button></td></tr>` : "";
+      $(targetId).innerHTML = rows + toggle + hiddenRows;
+      const btn = $(toggleId);
+      if (btn) btn.onclick = () => {
+        const tbody = $(targetId);
+        const olds = tbody ? Array.from(tbody.querySelectorAll('.build-old')) : [];
+        const show = olds.length && olds[0].style.display === 'none';
+        olds.forEach((tr) => { tr.style.display = show ? 'table-row' : 'none'; });
+        btn.textContent = show ? 'Ältere ausblenden' : `Ältere anzeigen (${hidden.length})`;
+      };
+    };
     const win = builds.filter((b) => b.platform === "windows");
     const and = builds.filter((b) => b.platform === "android");
-    $("buildsWindows").innerHTML = win.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Windows-Builds</td></tr>';
-    $("buildsAndroid").innerHTML = and.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Android-Builds</td></tr>';
+    renderList(win, "buildsWindows");
+    renderList(and, "buildsAndroid");
   };
 
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
+  const buildsVisibleCountSlider = $("buildsVisibleCount");
+  if (buildsVisibleCountSlider) buildsVisibleCountSlider.addEventListener("input", () => { renderBuilds(); });
   const exportBtn = $("exportUsage");
   if (exportBtn) exportBtn.addEventListener("click", () => {
     const data = { exportedAt: new Date().toISOString(), usageDays: state.usageDays || [], sessions: state.sessions || [] };
