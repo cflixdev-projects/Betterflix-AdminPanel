@@ -148,6 +148,17 @@ exports.handler = async (event) => {
   let override = null;
   try { override = await store.get(`overrides/${platform}-${code}`, { type: "json" }); } catch (e) { }
 
+  // Also respect builds.json status (automatic deprecation without panel click).
+  if (!override) {
+    try {
+      const reg = await fetch(SITE + "builds.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json());
+      const build = (reg.builds || []).find((b) => b.platform === platform && b.versionCode === code);
+      if (build && (build.status === "blocked" || build.status === "deprecated")) {
+        override = { status: build.status, message: build.message || "" };
+      }
+    } catch (e) { }
+  }
+
   // "Veraltet" becomes a normal update nudge the shipped apps already know how
   // to display, so no rebuild is needed to make the button do something.
   if (override?.status === "deprecated" && !announcement) {
