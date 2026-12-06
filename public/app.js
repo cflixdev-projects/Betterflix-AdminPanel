@@ -683,12 +683,12 @@ function initPanel() {
   const sendPushOnlyBtn = $("sendPushOnly");
   if (sendPushOnlyBtn) sendPushOnlyBtn.addEventListener("click", async () => {
     const form = $("composer");
-    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"err"); return; }
+    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"warn"); return; }
     const title = (form.elements.title.value || "BetterFlix").trim();
     const message = (form.elements.message.value || "").trim();
     if (!message) { log("Push: message missing"); return; }
     const platforms = target?.platform ? [target.platform] : ["android"];
-    if (platforms.includes("windows") && !platforms.includes("android")) { const msg = "Push is only available for Android."; log(msg); showToast(msg, "err"); return; }
+    if (platforms.includes("windows") && !platforms.includes("android")) { const msg = "Push is only available for Android."; log(msg); showToast(msg, "warn"); return; }
     const payload = { action: "sendPush", title, message, platforms };
     if (target) { if (target.installId) payload.target = { installId: target.installId }; else if (target.accountId) payload.target = { accountId: target.accountId }; else if (target.guest) payload.target = { guest: true }; }
     try {
@@ -724,7 +724,7 @@ function initPanel() {
   $("composer").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
-    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"err"); return; }
+    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"warn"); return; }
     const buttons = [
       { label: form.b1label.value.trim(), url: form.b1url.value.trim() },
       { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
@@ -766,7 +766,7 @@ function initPanel() {
       pendingDeletes.add(btn.dataset.msg);
       applyPending();
       render();
-      log("Message deleted."); showToast("Message deleted","ok");
+      log("Message deleted."); showToast("Message deleted","info");
     } catch (e) { log(e.message); }
   });
 
@@ -784,7 +784,7 @@ function initPanel() {
         const res = await api("/api/admin", { action: "blockIp", ip, message, until });
         state.blockedIps = [res.blocked, ...(state.blockedIps || []).filter((b) => b.ip !== ip)];
         renderBlockedIps();
-        log("IP blocked: " + ip); showToast("IP blocked","ok");
+        log("IP blocked: " + ip); showToast("IP blocked","warn");
       } catch (e) { log(e.message); }
       return;
     }
@@ -841,7 +841,7 @@ function initPanel() {
           state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
         }
         renderUsers();
-        const umsg=(isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid); log(umsg); showToast(isDelete ? "User deleted/blocked" : "User blocked","ok");
+        const umsg=(isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid); log(umsg); showToast(isDelete ? "User deleted/blocked" : "User blocked","warn");
       } catch (e) { log(e.message); }
     } else {
       const ok = await uiConfirm("Remove this IP block?", { title: "Unblock IP", okText: "Unblock", okClass: "primary" });
