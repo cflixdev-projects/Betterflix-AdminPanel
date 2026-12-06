@@ -83,6 +83,28 @@ exports.handler = async (event) => {
     return json(200, { ok: true });
   }
 
+  if (action === "blockUser" || action === "unblockUser") {
+    const uid = String(payload.uid || "").slice(0, 128);
+    const email = String(payload.email || "").slice(0, 200).toLowerCase();
+    const username = String(payload.username || "").slice(0, 80);
+    const keyId = (uid || email || username).replace(/[^a-zA-Z0-9._@-]/g, "_").slice(0, 120);
+    if (!keyId) return json(400, { ok: false, error: "user id required" });
+    const key = `blockedUsers/${keyId}`;
+    if (action === "unblockUser") {
+      await store.delete(key);
+      return json(200, { ok: true, blocked: null });
+    }
+    const blocked = {
+      uid, email, username,
+      message: String(payload.message || "Dieses Konto wurde gesperrt.").slice(0, 300),
+      until: Number(payload.until) > 0 ? Number(payload.until) : 0,
+      deleted: !!payload.deleted,
+      createdAt: Date.now(),
+    };
+    await store.setJSON(key, blocked);
+    return json(200, { ok: true, blocked });
+  }
+
   if (action === "logout") {
     return json(200, { ok: true }, {
       "set-cookie": "bfx_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",

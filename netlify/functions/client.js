@@ -108,6 +108,28 @@ exports.handler = async (event) => {
     } catch (e) { }
   }
 
+  // Account-level block/ban (set from admin panel).
+  let accountBlock = null;
+  if (accountId) {
+    try {
+      const { blobs } = await store.list({ prefix: "blockedUsers/" });
+      for (const blob of blobs) {
+        const b = await store.get(blob.key, { type: "json" });
+        if (!b) continue;
+        const uidMatch = b.uid && b.uid === accountId;
+        const nameMatch = b.username && accountName && b.username.toLowerCase() === accountName.toLowerCase();
+        if (!uidMatch && !nameMatch) continue;
+        if (b.until && b.until > 0 && b.until < now) {
+          // expired ban
+          try { await store.delete(blob.key); } catch (e) { }
+          continue;
+        }
+        accountBlock = b;
+        break;
+      }
+    } catch (e) { }
+  }
+
   let override = null;
   try { override = await store.get(`overrides/${platform}-${code}`, { type: "json" }); } catch (e) { }
 
@@ -126,12 +148,14 @@ exports.handler = async (event) => {
     };
   }
 
+  const blocked = !!accountBlock || override?.status === "blocked";
+  const blockedMessage = accountBlock?.message || override?.message || "";
   return json(200, {
     ok: true,
-    blocked: override?.status === "blocked",
+    blocked,
     deprecated: override?.status === "deprecated",
-    message: override?.message || "",
-    announcement: announcement ? {
+    message: blockedMessage,
+    announcement: (!blocked && announcement) ? {
       enabled: true,
       id: announcement.id,
       title: announcement.title,

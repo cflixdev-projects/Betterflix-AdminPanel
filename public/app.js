@@ -125,6 +125,7 @@ function initPanel() {
   const render = () => {
     $("storageNote").hidden = !!state.storage;
     renderSessions();
+    renderUsers();
     renderTarget();
     renderMessages();
     renderHistory();
@@ -226,6 +227,42 @@ function initPanel() {
         <div class="muted">Angezeigt: ${delivered.length}</div>
         ${seen}
       </div>`;
+    }).join("");
+  };
+
+  const renderUsers = () => {
+    const users = state.users || [];
+    const sessions = state.sessions || [];
+    const blocked = state.blockedUsers || [];
+    $("noUsers").hidden = users.length > 0;
+    const now = Date.now();
+    const onlineUid = new Set();
+    const onlineName = new Set();
+    for (const s of sessions) {
+      if (now - (s.lastSeen || 0) < 5 * 60 * 1000) {
+        if (s.accountId) onlineUid.add(s.accountId);
+        if (s.accountName) onlineName.add(String(s.accountName).toLowerCase());
+      }
+    }
+    $("userCount").textContent = `${users.length} Konto${users.length === 1 ? "" : "s"}`;
+    $("users").innerHTML = users.map((u) => {
+      const isOnline = (u.uid && onlineUid.has(u.uid)) || onlineName.has(String(u.username || "").toLowerCase());
+      const b = blocked.find((x) => (u.uid && x.uid === u.uid) || (u.email && x.email && x.email.toLowerCase() === String(u.email).toLowerCase()) || (x.username && u.username && x.username.toLowerCase() === String(u.username).toLowerCase()));
+      const blockedLabel = b ? (b.deleted ? "gelöscht" : (b.until && b.until > now ? `gesperrt bis ${fmt(b.until)}` : "gesperrt")) : "";
+      const status = b ? `<span class="pill offline">${esc(blockedLabel)}</span>` : `<span class="pill ${isOnline ? "online" : "offline"}">${isOnline ? "online" : "offline"}</span>`;
+      const action = b
+        ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Entsperren</button>`
+        : `<div style="display:flex;gap:6px;flex-wrap:wrap">
+             <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Sperren</button>
+             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Löschen</button>
+           </div>`;
+      return `<tr>
+        <td>${status}</td>
+        <td>${esc(u.username || "-")}</td>
+        <td>${esc(u.email || "-")}</td>
+        <td class="muted" style="font-size:11px">${esc(u.uid || "-")}</td>
+        <td>${action}</td>
+      </tr>`;
     }).join("");
   };
 
@@ -338,6 +375,47 @@ function initPanel() {
       render();
       log("Nachricht gelöscht.");
     } catch (e) { log(e.message); }
+  });
+
+  $("users").addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-useract]");
+    if (!btn) return;
+    const payload = {
+      uid: btn.dataset.uid || "",
+      email: btn.dataset.email || "",
+      username: btn.dataset.username || "",
+    };
+    if (btn.dataset.useract === "block" || btn.dataset.useract === "delete") {
+      const isDelete = btn.dataset.useract === "delete";
+      const defMsg = isDelete
+        ? "Dein Konto wurde wegen Verstößen gelöscht. Bei Fragen melde dich beim Support."
+        : "Dein Konto wurde gesperrt. Bei Fragen melde dich beim Support.";
+      const message = prompt(isDelete ? "Lösch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
+      if (message === null) return;
+      let until = 0;
+      if (!isDelete) {
+        const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
+        if (duration === null) return;
+        const hours = Number(duration);
+        until = hours > 0 ? Date.now() + hours * 3600000 : 0;
+      }
+      try {
+        const res = await api("/api/admin", { action: "blockUser", ...payload, message, until, deleted: isDelete });
+        if (res.blocked) {
+          state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
+        }
+        renderUsers();
+        log((isDelete ? "Nutzer gelöscht/gesperrt: " : "Nutzer gesperrt: ") + (payload.username || payload.email || payload.uid));
+      } catch (e) { log(e.message); }
+    } else {
+      if (!confirm("Sperre aufheben?")) return;
+      try {
+        await api("/api/admin", { action: "unblockUser", ...payload });
+        state.blockedUsers = (state.blockedUsers || []).filter((b) => !((b.uid && payload.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase()) || (b.username && payload.username && b.username.toLowerCase()===payload.username.toLowerCase())));
+        renderUsers();
+        log("Nutzer entsperrt: " + (payload.username || payload.email || payload.uid));
+      } catch (e) { log(e.message); }
+    }
   });
 
   $("builds").addEventListener("click", async (event) => {

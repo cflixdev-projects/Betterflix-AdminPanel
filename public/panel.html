@@ -43,6 +43,18 @@
     </section>
 
     <section class="card">
+      <div class="card-title">Alle Konten <span id="userCount" class="muted"></span></div>
+      <p class="muted">Alle registrierten Konten (Firebase). Status kommt aus den letzten Sitzungen.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Status</th><th>Benutzername</th><th>E-Mail</th><th>UID</th><th>Aktion</th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <p id="noUsers" class="muted" hidden>Keine Konten gefunden.</p>
+    </section>
+
+    <section class="card">
       <div class="card-title">Nachricht senden</div>
       <p class="muted">Hinweis: Die App holt Nachrichten beim Start und danach jede Minute. Änderungen hier können bis zu 60&nbsp;s brauchen, bis sie angezeigt werden.</p>
       <div id="targetChip" class="chip" hidden></div>
