@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,17 +17,17 @@
   <header class="hero panel-hero">
     <div class="hero-badge">Admin Panel</div>
     <h1>Better<span>Flix</span></h1>
-    <p id="who">Nur fuer den Betreiber</p>
+    <p id="who">Nur für den Betreiber</p>
     <div class="hero-actions">
-      <button class="btn tiny" id="reload" type="button">Neu laden</button>
+      <button class="btn tiny" id="reload" type="button">Reload</button>
       <button class="btn tiny" id="logout" type="button">Abmelden</button>
     </div>
   </header>
 
   <main class="main wide">
     <div id="storageNote" class="notice" hidden>
-      Speicher nicht verbunden: Netlify Blobs ist fuer dieses Projekt noch nicht verfügbar.
-      Sitzungen, Nachrichten und Sperren funktionieren erst, nachdem das Repo in Netlify verbunden wurde.
+      Storage nicht verbunden: Netlify Blobs ist für dieses Projekt noch nicht verfügbar.
+      Sessions, messages and bans work after this repo is connected in Netlify.
     </div>
 
     <section class="card">
@@ -35,7 +35,7 @@
       <p class="muted">online = in den letzten 5 Minuten gesehen · offline = länger her</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Zuletzt</th><th>Nutzer</th><th>Geräte (Plattform · Version · IP)</th></tr></thead>
+          <thead><tr><th>Last seen</th><th>Nutzer</th><th>Devices (Plattform · Version · IP)</th></tr></thead>
           <tbody id="sessions"></tbody>
         </table>
       </div>
@@ -43,11 +43,11 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Gesperrte IPs / Geräte <span id="ipCount" class="muted"></span></div>
+      <div class="card-title">Gesperrte IPs / Devices <span id="ipCount" class="muted"></span></div>
       <p class="muted">IP-Sperre blockt das Gerät/Netzwerk (MAC-Adressen sind im Web nicht sichtbar, deshalb IP).</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>IP</th><th>Bis</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+          <thead><tr><th>IP</th><th>Bis</th><th>Message</th><th>Action</th></tr></thead>
           <tbody id="blockedIps"></tbody>
         </table>
       </div>
@@ -59,7 +59,7 @@
       <p class="muted">Alle registrierten Konten (Firebase). Status kommt aus den letzten Sitzungen.</p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Status</th><th>Benutzername</th><th>E-Mail</th><th>UID</th><th>Aktion</th></tr></thead>
+          <thead><tr><th>Status</th><th>Benutzername</th><th>E-Mail</th><th>UID</th><th>Action</th></tr></thead>
           <tbody id="users"></tbody>
         </table>
       </div>
@@ -67,58 +67,57 @@
     </section>
 
     <section class="card">
-      <div class="card-title">Nachricht senden</div>
-      <p class="muted">Hinweis: Die App holt Nachrichten beim Start und danach jede Minute. Aenderungen hier koennen bis zu 60&nbsp;s brauchen, bis sie angezeigt werden.</p>
+      <div class="card-title">Send message</div>
+      <p class="muted">Note: The app checks on launch and then every minute. Changes may take up to 60s to appear.</p>
       <div id="targetChip" class="chip" hidden></div>
       <form id="composer" class="grid">
-        <label>Titel <input name="title" placeholder="BetterFlix"></label>
-        <label>Text <textarea name="message" rows="3" placeholder="Was sollen die Nutzer sehen?" required></textarea></label>
+        <label>Title <input name="title" placeholder="BetterFlix"></label>
+        <label>Message <textarea name="message" rows="3" placeholder="What should users see?" required></textarea></label>
         <div class="row2">
-          <label>Button 1 <input name="b1label" placeholder="Aktualisieren"></label>
+          <label>Button 1 <input name="b1label" placeholder="Update"></label>
           <label>&nbsp;<input name="b1url" placeholder="https://..."></label>
         </div>
         <div class="row2">
-          <label>Button 2 <input name="b2label" placeholder="Mehr erfahren"></label>
+          <label>Button 2 <input name="b2label" placeholder="Learn more"></label>
           <label>&nbsp;<input name="b2url" placeholder="https://..."></label>
         </div>
         <div class="checks">
           <label><input type="checkbox" name="windows" checked> Windows</label>
           <label><input type="checkbox" name="android" checked> Android</label>
-          <label><input type="checkbox" name="once" checked> nur einmal zeigen</label>
+          <label><input type="checkbox" name="once" checked> show once</label>
           <label><input type="checkbox" name="dismissible" checked> Schließen erlauben</label>
         </div>
         <div class="actions">
-          <button class="btn primary" type="submit">Senden (In-App)</button>
-        <button class="btn" type="button" id="sendPushOnly">Nur Push senden</button>
+          <button class="btn primary" type="submit">Send (In-App)</button>
           <button class="btn" type="button" id="clearTarget" hidden>Empfänger entfernen</button>
         </div>
       </form>
     </section>
 
     <section class="card">
-      <div class="card-title">Aktive Nachrichten</div>
+      <div class="card-title">Active messages</div>
       <div id="messages" class="stack"></div>
-      <p id="noMessages" class="muted" hidden>Keine Nachricht aktiv.</p>
+      <p id="noMessages" class="muted" hidden>Keine Message aktiv.</p>
     </section>
 
     <section class="card">
             <div class="card-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span>Verlauf (geloeschte Nachrichten)</span>
-        <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#9a96ad;">Anzeigen
-          <input id="historyVisibleCount" type="range" min="0" max="20" value="0" style="width:120px;">
-          <span id="historyVisibleCountLabel">0</span>
+        <span>Deleted messages (history)</span>
+        <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#9a96ad;">Show
+          <input id="historyVisibleCount" type="range" min="0" max="20" value="5" style="width:120px;">
+          <span id="historyVisibleCountLabel">5</span>
         </label>
       </div>
       <div id="history" class="stack"></div>
-      <p id="noHistory" class="muted" hidden>Noch kein Verlauf.</p>
+      <p id="noHistory" class="muted" hidden>No history.</p>
     </section>
 
     <section class="card">
       <div class="card-title" style="display:flex;align-items:center;gap:10px;">
-        <span>Nutzung (letzte 30 Tage)</span>
+        <span>Usage (last 30 days)</span>
         <button class="btn tiny" type="button" id="exportUsage" style="margin-left:auto;">Export JSON</button>
       </div>
-      <p class="muted">Taegliche App-Oeffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
+      <p class="muted">Tägliche App-Öffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
       <div id="usageChart" style="width:100%;overflow-x:auto;padding:8px 0;"></div>
       <div id="usageLegend" class="muted" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;"></div>
     </section>
@@ -127,7 +126,7 @@
       <div class="card-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span>Builds</span>
         <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#9a96ad;">
-          Neueste anzeigen
+          Show latest
           <input id="buildsVisibleCount" type="range" min="1" max="6" value="3" style="width:120px;">
           <span id="buildsVisibleCountLabel">3</span>
         </label>
@@ -137,7 +136,7 @@
           <div class="muted" style="margin-bottom:8px;font-weight:600;">Windows (EXE)</div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Message</th><th>Action</th></tr></thead>
               <tbody id="buildsWindows"></tbody>
             </table>
           </div>
@@ -146,7 +145,7 @@
           <div class="muted" style="margin-bottom:8px;font-weight:600;">Android (APK)</div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Message</th><th>Action</th></tr></thead>
               <tbody id="buildsAndroid"></tbody>
             </table>
           </div>

@@ -37,37 +37,6 @@ exports.handler = async (event) => {
     return json(200, { ok: true, override });
   }
 
-  if (action === "sendPush") {
-    const title = String(payload.title || "BetterFlix").slice(0, 80);
-    const message = String(payload.message || "").trim().slice(0, 500);
-    if (!message) return json(400, { ok: false, error: "message required" });
-    const target = {};
-    if (payload.target?.installId) target.installId = String(payload.target.installId).slice(0, 64);
-    else if (payload.target?.accountId) target.accountId = String(payload.target.accountId).slice(0, 128);
-    else if (payload.target?.guest) target.guest = true;
-    let push = { ok: false, error: "no fcm tokens" };
-    try {
-      const { blobs } = await store.list({ prefix: "sessions/" });
-      const tokens = [];
-      for (const b of blobs) {
-        const sess = await store.get(b.key, { type: "json" });
-        if (!sess || !sess.fcmToken) continue;
-        let matches = true;
-        if (target.installId) matches = sess.installId === target.installId;
-        else if (target.accountId) matches = sess.accountId === target.accountId;
-        else if (target.guest) matches = !!sess.guest;
-        if (Array.isArray(payload.platforms) && payload.platforms.length) {
-          matches = matches && payload.platforms.includes(sess.platform);
-        }
-        if (matches) tokens.push(sess.fcmToken);
-      }
-      const uniq = [...new Set(tokens)];
-      if (uniq.length) push = await sendFcm(uniq, title, message);
-      else push = { ok: false, error: "no fcm tokens" };
-    } catch (e) { push = { ok: false, error: String(e.message || e) }; }
-    return json(200, { ok: true, push });
-  }
-
   if (action === "send") {
     const message = String(payload.message || "").trim().slice(0, 2000);
     if (!message) return json(400, { ok: false, error: "message required" });
