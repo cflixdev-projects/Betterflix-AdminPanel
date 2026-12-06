@@ -348,9 +348,14 @@ pre {
   #buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 14px; }
   #buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 13.5px; }
 }
+#buildsWindows td:first-child, #buildsAndroid td:first-child { white-space: nowrap; }
 @media (min-width: 1200px) {
   #buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 15px; }
   #buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 14.5px; }
+}
+@media (min-width: 1500px) {
+  #buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 16px; }
+  #buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 15.5px; }
 }
 
 
