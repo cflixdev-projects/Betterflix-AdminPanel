@@ -207,6 +207,11 @@ pre {
   .main { padding: 6px 12px 40px; }
   .card { padding: 16px; }
 }
+@media (max-width: 640px) {
+  .builds-split { grid-template-columns: 1fr !important; }
+  table { font-size: 12px; }
+  th, td { padding: 8px 6px; }
+}
 
 
 /* hide netlify badge */
