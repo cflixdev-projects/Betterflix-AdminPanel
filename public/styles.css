@@ -234,7 +234,7 @@ pre {
 .table th { font-weight: 500; color: var(--muted2); font-size: 11px; padding-bottom: 14px; }
 .device-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:6px 0; }
 .device-line + .device-line { border-top: 1px solid var(--border); }
-.message-card { padding:16px 14px; border-bottom:1px solid var(--border); border-radius:10px; }
+.message-card { padding:14px 4px; border-bottom:1px solid var(--border); }
 .message-card .head { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
 .message-card .head strong { font-weight:500; }
 .target { color: var(--text); }
@@ -252,5 +252,3 @@ pre {
   .hero-actions { flex-direction:row; align-items:center; justify-content:center; }
 }
 
-#history .message-card, #messages .message-card { margin-top: 10px; background: rgba(255,255,255,0.02); border:1px solid var(--border); }
-#history .message-card:first-child, #messages .message-card:first-child { margin-top: 0; }

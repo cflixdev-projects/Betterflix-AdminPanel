@@ -222,7 +222,7 @@ function initPanel() {
             <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550" />
           </svg>
         </div>
-        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;padding-bottom:2px;">
+        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;touch-action:none;flex:1 1 auto;padding-bottom:2px;">
           <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
             <defs><linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient><linearGradient id="gAnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="0" y="0" width="${W}" height="${H}" fill="#100e18"></rect>
             ${grid}
@@ -548,6 +548,7 @@ function initPanel() {
   const sendPushOnlyBtn = $("sendPushOnly");
   if (sendPushOnlyBtn) sendPushOnlyBtn.addEventListener("click", async () => {
     const form = $("composer");
+    if (!target) { log("Select a user/device first."); return; }
     const title = (form.elements.title.value || "BetterFlix").trim();
     const message = (form.elements.message.value || "").trim();
     if (!message) { log("Push: message missing"); return; }
@@ -586,6 +587,7 @@ function initPanel() {
   $("composer").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
+    if (!target) { log("Select a user/device first."); return; }
     const buttons = [
       { label: form.b1label.value.trim(), url: form.b1url.value.trim() },
       { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
@@ -780,6 +782,7 @@ else if ($("app")) initPanel();
     document.addEventListener('touchmove', (e)=>{
       const sc = e.target.closest && e.target.closest('#usageScroll');
       if(sc && e.touches.length===2 && pinchDist){
+        e.preventDefault();
         const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
         const d=Math.hypot(dx,dy);
         const delta=d-pinchDist;
@@ -789,7 +792,7 @@ else if ($("app")) initPanel();
           renderUsage();
         }
       }
-    }, {passive:true});
+    }, {passive:false});
     document.addEventListener('touchend', (e)=>{
       if(e.touches.length<2) pinchDist=null;
     }, {passive:true});
