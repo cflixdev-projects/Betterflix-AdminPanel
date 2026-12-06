@@ -61,16 +61,10 @@ function initLogin() {
     }
   });
 
-  // Unlock as soon as the full code is typed - no Enter/click needed.
+  // Unlock as soon as the full code is typed - no Enter needed.
   code.addEventListener("input", () => {
-    const v = code.value.trim();
-    if (v.length < 8) { $("loginError").hidden = true; return; }
-    if (v === "25062004") {
-      $("loginError").hidden = true;
-      form.requestSubmit();
-    } else {
-      $("loginError").hidden = false;
-    }
+    $("loginError").hidden = true;
+    if (code.value.length >= 8) form.requestSubmit();
   });
   code.focus();
 }
