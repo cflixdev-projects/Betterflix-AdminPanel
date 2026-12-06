@@ -151,16 +151,31 @@ function initPanel() {
     window.__usageZoom = window.__usageZoom || 44;
     const groupW = Math.max(28, Math.min(90, window.__usageZoom));
     const H = 240;
-    const padL = 38, padR = 16, padT = 16, padB = 34;
-    const W = Math.max(640, padL + padR + days.length * groupW);
+    const padL = 8, padR = 16, padT = 16, padB = 34;
+    const axisW = 42;
+    const W = Math.max(500, padL + padR + days.length * groupW);
     const iw = W - padL - padR;
     const ih = H - padT - padB;
     const max = Math.max(1, ...days.map((d) => Math.max(d.windows || 0, d.android || 0, d.total || 0)));
 
-    const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i).map((v) => {
+    const fmtDE = (iso) => {
+      if (!iso) return "";
+      return iso.slice(8,10) + "." + iso.slice(5,7) + "." + iso.slice(0,4);
+    };
+    const fmtTime = (ts) => {
+      if (!ts) return "-";
+      const d = new Date(ts);
+      return d.toLocaleString("de-DE", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    };
+
+    const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
+    const grid = ticks.map((v) => {
       const y = padT + ih - (v / max) * ih;
-      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="4 4"/>
-      <text x="${padL-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="#8a86a3">${v}</text>`;
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="4 4"/>`;
+    }).join("");
+    const axis = ticks.map((v) => {
+      const y = padT + ih - (v / max) * ih;
+      return `<text x="${axisW-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="#8a86a3">${v}</text>`;
     }).join("");
 
     const bars = days.map((d, i) => {
@@ -176,43 +191,53 @@ function initPanel() {
       const date = (d.day || "");
       const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
+      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Öffnung: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
-          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${date ? (date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4)) : ''} Windows (EXE): ${d.windows||0}</title></rect>
-          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${date ? (date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4)) : ''} Android (APK): ${d.android||0}</title></rect>
+          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${esc(tip)}</title></rect>
+          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${esc(tip)}</title></rect>
           ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
         </g>`;
     }).join("");
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen · horizontal scrollen für Zeitraum</div>
+        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen · horizontal scrollen · Datum/Zeit im Tooltip (deutsch)</div>
         <div style="display:flex;gap:8px;">
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
         </div>
       </div>
-      <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;padding-bottom:6px;border:1px solid #26233a;border-radius:12px;background:#12101a;">
-        <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
-          <rect x="0" y="0" width="${W}" height="${H}" fill="#12101a"></rect>
-          ${ticks}
-          <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550" />
-          ${bars}
-        </svg>
+      <div style="display:flex;border:1px solid #26233a;border-radius:12px;overflow:hidden;background:#12101a;">
+        <div style="flex:0 0 ${axisW}px;background:#12101a;border-right:1px solid #26233a;z-index:2;">
+          <svg viewBox="0 0 ${axisW} ${H}" style="width:${axisW}px;height:${H}px;display:block;">
+            <rect x="0" y="0" width="${axisW}" height="${H}" fill="#12101a"></rect>
+            ${axis}
+            <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550" />
+          </svg>
+        </div>
+        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;">
+          <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
+            <rect x="0" y="0" width="${W}" height="${H}" fill="#12101a"></rect>
+            ${grid}
+            <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550" />
+            ${bars}
+          </svg>
+        </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag</span>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag · linke Skala bleibt sichtbar</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
       const prev = window.__usageScrollLeft || 0;
       sc.scrollLeft = prev;
       sc.addEventListener("scroll", () => { window.__usageScrollLeft = sc.scrollLeft; }, { passive: true });
-      sc.onwheel = (e) => { e.preventDefault(); window.__usageScrollLeft = sc.scrollLeft; window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom || 44) + (e.deltaY < 0 ? 6 : -6))); renderUsage(); };
+      sc.onwheel = (e) => { e.preventDefault(); const oldW = (window.__usageZoom||44); const next = Math.max(28, Math.min(90, oldW + (e.deltaY < 0 ? 6 : -6))); if(next===oldW) return; const ratio = sc.scrollLeft / Math.max(1, sc.scrollWidth - sc.clientWidth); window.__usageZoom = next; renderUsage(); const sc2=$("usageScroll"); if(sc2) sc2.scrollLeft = ratio * Math.max(0, sc2.scrollWidth - sc2.clientWidth); };
     }
     const zin = $("usageZoomIn"); const zout = $("usageZoomOut");
-    if (zin) zin.onclick = () => { window.__usageZoom = Math.min(90, (window.__usageZoom || 44) + 8); renderUsage(); };
-    if (zout) zout.onclick = () => { window.__usageZoom = Math.max(28, (window.__usageZoom || 44) - 8); renderUsage(); };
+    if (zin) zin.onclick = () => { window.__usageScrollLeft = ($("usageScroll")||{}).scrollLeft || 0; window.__usageZoom = Math.min(90, (window.__usageZoom || 44) + 8); renderUsage(); };
+    if (zout) zout.onclick = () => { window.__usageScrollLeft = ($("usageScroll")||{}).scrollLeft || 0; window.__usageZoom = Math.max(28, (window.__usageZoom || 44) - 8); renderUsage(); };
   };
 
   const render = () => {
