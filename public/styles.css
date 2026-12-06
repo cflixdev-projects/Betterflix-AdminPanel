@@ -397,8 +397,8 @@ pre {
 
 
 /* --------------------------- unified typography -------------------------- */
-table, td { font-size: 13.5px; }
-th { font-size: 11.5px; letter-spacing: 0.04em; }
+table, td { font-size: 12px; }
+th { font-size: 11px; letter-spacing: 0.04em; }
 .sub { font-size: 11.5px; }
 .pill { font-size: 11.5px; }
 .delivery-list { font-size: 11.5px; }
