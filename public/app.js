@@ -81,6 +81,8 @@ function initLogin() {
 function initPanel() {
   let state = null;
   let target = null;
+  const openGroups = new Set();
+  const openBuilds = new Set();
 
   const log = (text) => { $("log").textContent = text || "(keine Ausgabe)"; };
 
@@ -191,7 +193,7 @@ function initPanel() {
       const date = (d.day || "");
       const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
-      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte Ã–ffnung: ${fmtTime(d.lastOpenAt)}`;
+      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte ÃƒÆ’Ã¢â‚¬â€œffnung: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
           <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
@@ -202,7 +204,7 @@ function initPanel() {
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen Â· horizontal scrollen Â· Datum/Zeit im Tooltip (deutsch)</div>
+        <div class="muted" style="font-size:12px;">Mausrad zum Zoomen Ã‚Â· horizontal scrollen Ã‚Â· Datum/Zeit im Tooltip (deutsch)</div>
         <div style="display:flex;gap:8px;">
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
@@ -226,7 +228,7 @@ function initPanel() {
         </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag Â· linke Skala bleibt sichtbar</span>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag Ã‚Â· linke Skala bleibt sichtbar</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
@@ -282,8 +284,8 @@ function initPanel() {
     const accounts = groups.filter((g) => !g.guest).length;
     const guests = groups.filter((g) => g.guest).length;
     $("sessionCount").textContent =
-      `${accounts} ${accounts === 1 ? "Konto" : "Konten"} Â· ${guests} ${guests === 1 ? "Gast" : "GÃ¤ste"} Â· ` +
-      `${sessions.length} GerÃ¤t${sessions.length === 1 ? "" : "e"}`;
+      `${accounts} ${accounts === 1 ? "Konto" : "Konten"} Ã‚Â· ${guests} ${guests === 1 ? "Gast" : "GÃƒÆ’Ã‚Â¤ste"} Ã‚Â· ` +
+      `${sessions.length} GerÃƒÆ’Ã‚Â¤t${sessions.length === 1 ? "" : "e"}`;
 
     const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
     const seenIpBlock = new Set();
@@ -292,17 +294,22 @@ function initPanel() {
     $("sessions").innerHTML = groups.map((group) => {
       const latest = group.devices[0];
       const latestVer = group.devices.reduce((best,s)=> verCmp(s.version,best)>0 ? s.version : best, latest.version||"0");
+      const groupKey = group.accountId || group.devices[0].installId || group.name;
       const mainDevices = [];
       const oldDevices = [];
       for (const session of group.devices) {
-        const isOld = verCmp(session.version, latestVer) < 0;
-        (isOld ? oldDevices : mainDevices).push(session);
+        const isOld = verCmp(session.version, latestVer) < 0 || !online(session);
+        const isLatestOnline = (session === latest) && online(session);
+        if (isLatestOnline || (!isOld && online(session))) mainDevices.push(session);
+        else oldDevices.push(session);
       }
+      if (!mainDevices.length && oldDevices.length) mainDevices.push(oldDevices.shift());
+      const isOpen = openGroups.has(groupKey);
       const renderDevice = (session, hidden) => {
         const ip = session.ip || "";
         const showIpBlock = ip && !seenIpBlock.has(ip);
         if (showIpBlock) seenIpBlock.add(ip);
-        return `<div class="device-line" ${hidden ? 'data-old-device="1" style="display:none;"' : ""}>
+        return `<div class="device-line" ${hidden ? 'data-old-device="1" style="display:' + (isOpen ? '' : 'none') + ';"' : ""}>
           <span class="pill ${online(session) ? "online" : "offline"}">${esc(session.platform)} ${esc(session.version)}</span>
           <span class="muted">${esc(ip)}</span>
           <span class="muted">${fmt(session.lastSeen)}</span>
@@ -311,24 +318,26 @@ function initPanel() {
         </div>`;
       };
       const devices = mainDevices.map((s)=>renderDevice(s,false)).join("") + oldDevices.map((s)=>renderDevice(s,true)).join("");
-      const toggle = oldDevices.length ? `<div><button class="btn tiny" type="button" data-toggle-old="${esc(group.accountId || group.devices[0].installId)}">Ã„ltere Versionen anzeigen (${oldDevices.length})</button></div>` : "";
+      const toggle = oldDevices.length ? `<div><button class="btn tiny" type="button" data-toggle-old="${esc(groupKey)}">${isOpen ? "Weniger anzeigen" : "Mehr anzeigen"} (${oldDevices.length})</button></div>` : "";
       return `<tr>
-        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline â€” " + ago(latest.lastSeen)}</span></td>
+        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline - " + ago(latest.lastSeen)}</span></td>
         <td>
           <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Gast</span>' : ""}
-          <span class="sub">${group.devices.length} GerÃ¤t${group.devices.length === 1 ? "" : "e"}${group.accountId ? " Â· " + esc(group.accountId) : ""}</span>
+          <span class="sub">${group.devices.length} GerÃƒÂ¤t${group.devices.length === 1 ? "" : "e"}${group.accountId ? " Ã‚Â· " + esc(group.accountId) : ""}</span>
         </td>
         <td>${devices}${toggle}</td>
       </tr>`;
     }).join("");
     document.querySelectorAll("[data-toggle-old]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-toggle-old") || "";
         const cell = btn.closest("td");
         if (!cell) return;
         const olds = Array.from(cell.querySelectorAll('[data-old-device="1"]'));
-        const show = olds.length && olds[0].style.display === "none";
+        const show = !openGroups.has(key);
+        if (show) openGroups.add(key); else openGroups.delete(key);
         olds.forEach((el) => { el.style.display = show ? "" : "none"; });
-        btn.textContent = show ? "Ã„ltere Versionen ausblenden" : `Ã„ltere Versionen anzeigen (${olds.length})`;
+        btn.textContent = (show ? "Weniger anzeigen" : "Mehr anzeigen") + ` (${olds.length})`;
       });
     });
   };
@@ -357,21 +366,21 @@ function initPanel() {
       const t = m.target || {};
       const tgt = t.installId ? "Install " + t.installId
         : t.accountId ? "Konto " + t.accountId
-          : t.guest ? "Nur GÃ¤ste" : "Alle";
+          : t.guest ? "Nur GÃƒÆ’Ã‚Â¤ste" : "Alle";
       const platforms = (m.platforms && m.platforms.length) ? m.platforms.join(" + ") : "Windows + Android";
       const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
       const seen = delivered.length
         ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â· ${esc(d.platform || "")} Â· ${fmt(d.at)}</span>`).join("")}</div>`
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Ã‚Â· ${esc(d.platform || "")} Ã‚Â· ${fmt(d.at)}</span>`).join("")}</div>`
         : '<div class="muted">noch nicht angezeigt</div>';
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
           <span class="muted">${fmt(m.createdAt)}</span>
-          <button class="btn tiny danger" data-msg="${esc(m.id)}">LÃ¶schen</button>
+          <button class="btn tiny danger" data-msg="${esc(m.id)}">LÃƒÆ’Ã‚Â¶schen</button>
         </div>
         <div>${esc(m.message)}</div>
-        <div class="muted">EmpfÃ¤nger: <span class="target">${esc(tgt)}</span> Â· ${esc(platforms)} Â· ${m.once ? "nur einmal" : "immer wieder"}</div>
+        <div class="muted">EmpfÃƒÆ’Ã‚Â¤nger: <span class="target">${esc(tgt)}</span> Ã‚Â· ${esc(platforms)} Ã‚Â· ${m.once ? "nur einmal" : "immer wieder"}</div>
         <div class="muted">Angezeigt: ${delivered.length}</div>
         ${seen}
       </div>`;
@@ -406,7 +415,7 @@ function initPanel() {
         ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Sperren</button>
-             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">LÃ¶schen</button>
+             <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">LÃƒÆ’Ã‚Â¶schen</button>
            </div>`;
       return `<tr>
         <td>${status}</td>
@@ -427,12 +436,12 @@ function initPanel() {
       const delivered = (state.deliveries || []).filter((d) => d.messageId === m.id);
       const seen = delivered.length
         ? `<div class="delivery-list">${delivered.map((d) =>
-            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Â· ${esc(d.platform || "")} Â· ${fmt(d.at)}</span>`).join("")}</div>`
+            `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} Ã‚Â· ${esc(d.platform || "")} Ã‚Â· ${fmt(d.at)}</span>`).join("")}</div>`
         : "";
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
-          <span class="muted">gelÃ¶scht ${fmt(m.deletedAt || m.createdAt)}</span>
+          <span class="muted">gelÃƒÆ’Ã‚Â¶scht ${fmt(m.deletedAt || m.createdAt)}</span>
         </div>
         <div>${esc(m.message)}</div>
         <div class="muted">Angezeigt: ${delivered.length}</div>
@@ -464,17 +473,19 @@ function initPanel() {
       const visible = arr.slice(0, limit);
       const hidden = arr.slice(limit);
       const toggleId = targetId + "Toggle";
+      const isOpen = openBuilds.has(targetId);
       const rows = visible.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Builds</td></tr>';
-      const hiddenRows = hidden.map((b) => row(b).replace('<tr>', '<tr class="build-old" style="display:none;">')).join("");
-      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">Ã„ltere anzeigen (${hidden.length})</button></td></tr>` : "";
+      const hiddenRows = hidden.map((b) => row(b).replace('<tr>', `<tr class="build-old" style="display:${isOpen ? 'table-row' : 'none'};">`)).join("");
+      const toggle = hidden.length ? `<tr><td colspan="5"><button class="btn tiny" type="button" id="${toggleId}">${isOpen ? 'Weniger anzeigen' : 'Aeltere anzeigen'} (${hidden.length})</button></td></tr>` : "";
       $(targetId).innerHTML = rows + toggle + hiddenRows;
       const btn = $(toggleId);
       if (btn) btn.onclick = () => {
         const tbody = $(targetId);
         const olds = tbody ? Array.from(tbody.querySelectorAll('.build-old')) : [];
-        const show = olds.length && olds[0].style.display === 'none';
+        const show = !openBuilds.has(targetId);
+        if (show) openBuilds.add(targetId); else openBuilds.delete(targetId);
         olds.forEach((tr) => { tr.style.display = show ? 'table-row' : 'none'; });
-        btn.textContent = show ? 'Ã„ltere ausblenden' : `Ã„ltere anzeigen (${hidden.length})`;
+        btn.textContent = (show ? 'Weniger anzeigen' : 'Aeltere anzeigen') + ` (${hidden.length})`;
       };
     };
     const win = builds.filter((b) => b.platform === "windows");
@@ -484,185 +495,23 @@ function initPanel() {
   };
 
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
-
-  const historyVisibleCountSlider = $('historyVisibleCount');
-  if (historyVisibleCountSlider) historyVisibleCountSlider.addEventListener('input', () => { renderHistory(); });
-  const buildsVisibleCountSlider = $("buildsVisibleCount");
-  if (buildsVisibleCountSlider) buildsVisibleCountSlider.addEventListener("input", () => { renderBuilds(); });
-  const exportBtn = $("exportUsage");
-  if (exportBtn) exportBtn.addEventListener("click", () => {
-    const data = { exportedAt: new Date().toISOString(), usageDays: state.usageDays || [], sessions: state.sessions || [] };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "betterflix-usage-" + new Date().toISOString().slice(0,10) + ".json";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
-  $("logout").addEventListener("click", async () => {
-    try { await api("/api/admin", { action: "logout" }); } catch (e) { }
-    location.replace("/");
-  });
-
-  $("clearTarget").addEventListener("click", () => { target = null; renderTarget(); });
-
-  $("composer").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.target;
-    const buttons = [
-      { label: form.b1label.value.trim(), url: form.b1url.value.trim() },
-      { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
-    ].filter((b) => b.label);
+  const sendPushOnlyBtn = document.getElementById("sendPushOnly");
+  if (sendPushOnlyBtn) sendPushOnlyBtn.addEventListener("click", async () => {
+    const form = document.getElementById("composer");
+    const title = (form.elements.title.value || "BetterFlix").trim();
+    const message = (form.elements.message.value || "").trim();
+    if (!message) { log("Push: Nachricht fehlt"); return; }
     const platforms = [];
-    if (!target) {
-      if (form.windows.checked) platforms.push("windows");
-      if (form.android.checked) platforms.push("android");
-    }
+    if (form.elements.windows.checked) platforms.push("windows");
+    if (form.elements.android.checked) platforms.push("android");
+    const payload = { action: "sendPush", title, message, platforms: platforms.length ? platforms : ["windows","android"] };
+    if (target) { if (target.installId) payload.target = { installId: target.installId }; else if (target.accountId) payload.target = { accountId: target.accountId }; else if (target.guest) payload.target = { guest: true }; }
     try {
-      const res = await api("/api/admin", {
-        action: "send",
-        title: form.title.value.trim(),
-        message: form.message.value.trim(),
-        buttons,
-        platforms,
-        once: form.once.checked,
-        dismissible: form.dismissible.checked,
-        target: target ? { installId: target.installId } : {},
-      });
-      if (res.message) {
-        pendingMessages.set(res.message.id, { message: res.message, at: Date.now() });
-        applyPending();
-        render();
-      }
-      form.message.value = "";
-      target = null;
-      renderTarget();
-      log("Nachricht gesendet - die App zeigt sie beim naechsten Check (bis zu 60 s).");
-    } catch (e) { log(e.message); }
+      const res = await api("/api/admin", payload);
+      const p = res.push || {};
+      log(p.ok ? ("Push gesendet (" + (p.sent||0) + ")") : ("Push Fehler: " + (p.error||"unbekannt")));
+    } catch (e) { log("Push Fehler: " + e.message); }
   });
-
-  $("messages").addEventListener("click", async (event) => {
-    const btn = event.target.closest("button[data-msg]");
-    if (!btn || !confirm("Nachricht lÃ¶schen?")) return;
-    try {
-      await api("/api/admin", { action: "deleteMessage", id: btn.dataset.msg });
-      pendingDeletes.add(btn.dataset.msg);
-      applyPending();
-      render();
-      log("Nachricht gelÃ¶scht.");
-    } catch (e) { log(e.message); }
-  });
-
-  $("sessions").addEventListener("click", async (event) => {
-    const ipBtn = event.target.closest("button[data-ipblock]");
-    if (ipBtn) {
-      const ip = ipBtn.dataset.ipblock || "";
-      const message = prompt("Nachricht fÃ¼r dieses GerÃ¤t/IP:", "Dieses GerÃ¤t wurde gesperrt.");
-      if (message === null) return;
-      const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
-      if (duration === null) return;
-      const hours = Number(duration);
-      const until = hours > 0 ? Date.now() + hours * 3600000 : 0;
-      try {
-        const res = await api("/api/admin", { action: "blockIp", ip, message, until });
-        state.blockedIps = [res.blocked, ...(state.blockedIps || []).filter((b) => b.ip !== ip)];
-        renderBlockedIps();
-        log("IP gesperrt: " + ip);
-      } catch (e) { log(e.message); }
-      return;
-    }
-    const btn = event.target.closest("button[data-session]");
-    if (!btn) return;
-    const session = (state.sessions || []).find((s) => s.installId === btn.dataset.session);
-    if (!session) return;
-    const who = session.accountName || (session.guest ? "Gast" : session.accountId);
-    target = {
-      installId: session.installId,
-      label: `An: ${who} Â· ${session.platform} ${session.version} Â· ${session.ip}`,
-    };
-    renderTarget();
-    $("composer").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-  $("blockedIps").addEventListener("click", async (event) => {
-    const btn = event.target.closest("button[data-ipunblock]");
-    if (!btn) return;
-    try {
-      await api("/api/admin", { action: "unblockIp", ip: btn.dataset.ipunblock });
-      state.blockedIps = (state.blockedIps || []).filter((b) => b.ip !== btn.dataset.ipunblock);
-      renderBlockedIps();
-      log("IP entsperrt: " + btn.dataset.ipunblock);
-    } catch (e) { log(e.message); }
-  });
-
-  $("users").addEventListener("click", async (event) => {
-    const btn = event.target.closest("button[data-useract]");
-    if (!btn) return;
-    const payload = {
-      uid: btn.dataset.uid || "",
-      email: btn.dataset.email || "",
-      username: btn.dataset.username || "",
-    };
-    if (btn.dataset.useract === "block" || btn.dataset.useract === "delete") {
-      const isDelete = btn.dataset.useract === "delete";
-            const defMsg = isDelete
-        ? "Dein Konto wurde deaktiviert und wird in 3 Tagen endgueltig geloescht. Bei Fragen melde dich beim Support."
-        : "Dein Konto wurde gesperrt. Bei Fragen melde dich beim Support.";
-      const message = prompt(isDelete ? "LÃ¶sch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
-      if (message === null) return;
-      let until = 0;
-      if (!isDelete) {
-        const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
-        if (duration === null) return;
-        const hours = Number(duration);
-        until = hours > 0 ? Date.now() + hours * 3600000 : 0;
-      }
-      try {
-        const userObj = (state.allUsers || []).find((u) => (payload.uid && u.uid===payload.uid) || (payload.email && (u.email||'').toLowerCase()===payload.email.toLowerCase()) || (payload.username && (u.username||'').toLowerCase()===payload.username.toLowerCase()));
-        const watchHistory = (userObj && Array.isArray(userObj.history)) ? userObj.history : [];
-        const res = await api("/api/admin", { action: "blockUser", ...payload, message, until, deleted: isDelete, watchHistory });
-        if (res.blocked) {
-          state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
-        }
-        renderUsers();
-        log((isDelete ? "Nutzer gelÃ¶scht/gesperrt: " : "Nutzer gesperrt: ") + (payload.username || payload.email || payload.uid));
-      } catch (e) { log(e.message); }
-    } else {
-      if (!confirm("Sperre aufheben?")) return;
-      try {
-        await api("/api/admin", { action: "unblockUser", ...payload });
-        state.blockedUsers = (state.blockedUsers || []).filter((b) => !((b.uid && payload.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase()) || (b.username && payload.username && b.username.toLowerCase()===payload.username.toLowerCase())));
-        renderUsers();
-        log("Nutzer entsperrt: " + (payload.username || payload.email || payload.uid));
-      } catch (e) { log(e.message); }
-    }
-  });
-
-  const onBuildClick = async (event) => {
-    const btn = event.target.closest("button[data-build]");
-    if (!btn) return;
-    let message = "";
-    if (btn.dataset.act === "block") {
-      message = prompt("Grund fÃ¼r die Sperre:", "Diese Version wird nicht mehr unterstÃ¼tzt.");
-      if (message === null) return;
-    }
-    try {
-      await api("/api/admin", {
-        action: btn.dataset.act,
-        platform: btn.dataset.build,
-        versionCode: Number(btn.dataset.code),
-        message,
-      }).then((res) => {
-        rememberOverride(btn.dataset.build, Number(btn.dataset.code), res.override || null);
-        applyPending();
-        render();
-      });
-      log("Build aktualisiert: " + btn.dataset.build + " " + btn.dataset.act +
-          " - die App Ã¼bernimmt es beim nÃ¤chsten Check (bis zu 60 s).");
-    } catch (e) { log(e.message); }
-  };
-
-  $("buildsWindows").addEventListener("click", onBuildClick);
-  $("buildsAndroid").addEventListener("click", onBuildClick);
 
   load().catch(() => { });
 

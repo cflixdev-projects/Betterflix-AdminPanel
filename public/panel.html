@@ -17,7 +17,7 @@
   <header class="hero panel-hero">
     <div class="hero-badge">Admin Panel</div>
     <h1>Better<span>Flix</span></h1>
-    <p id="who">Nur für den Betreiber</p>
+    <p id="who">Nur fuer den Betreiber</p>
     <div class="hero-actions">
       <button class="btn tiny" id="reload" type="button">Neu laden</button>
       <button class="btn tiny" id="logout" type="button">Abmelden</button>
@@ -26,7 +26,7 @@
 
   <main class="main wide">
     <div id="storageNote" class="notice" hidden>
-      Speicher nicht verbunden: Netlify Blobs ist für dieses Projekt noch nicht verfügbar.
+      Speicher nicht verbunden: Netlify Blobs ist fuer dieses Projekt noch nicht verfügbar.
       Sitzungen, Nachrichten und Sperren funktionieren erst, nachdem das Repo in Netlify verbunden wurde.
     </div>
 
@@ -68,7 +68,7 @@
 
     <section class="card">
       <div class="card-title">Nachricht senden</div>
-      <p class="muted">Hinweis: Die App holt Nachrichten beim Start und danach jede Minute. Änderungen hier können bis zu 60&nbsp;s brauchen, bis sie angezeigt werden.</p>
+      <p class="muted">Hinweis: Die App holt Nachrichten beim Start und danach jede Minute. Aenderungen hier koennen bis zu 60&nbsp;s brauchen, bis sie angezeigt werden.</p>
       <div id="targetChip" class="chip" hidden></div>
       <form id="composer" class="grid">
         <label>Titel <input name="title" placeholder="BetterFlix"></label>
@@ -88,7 +88,8 @@
           <label><input type="checkbox" name="dismissible" checked> Schließen erlauben</label>
         </div>
         <div class="actions">
-          <button class="btn primary" type="submit">Senden</button>
+          <button class="btn primary" type="submit">Senden (In-App)</button>
+        <button class="btn" type="button" id="sendPushOnly">Nur Push senden</button>
           <button class="btn" type="button" id="clearTarget" hidden>Empfänger entfernen</button>
         </div>
       </form>
@@ -102,7 +103,7 @@
 
     <section class="card">
             <div class="card-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span>Verlauf (gelöschte Nachrichten)</span>
+        <span>Verlauf (geloeschte Nachrichten)</span>
         <label style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#9a96ad;">Anzeigen
           <input id="historyVisibleCount" type="range" min="0" max="20" value="0" style="width:120px;">
           <span id="historyVisibleCountLabel">0</span>
@@ -117,7 +118,7 @@
         <span>Nutzung (letzte 30 Tage)</span>
         <button class="btn tiny" type="button" id="exportUsage" style="margin-left:auto;">Export JSON</button>
       </div>
-      <p class="muted">Tägliche App-Öffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
+      <p class="muted">Taegliche App-Oeffnungen (pro Gerät/Install einmal pro Tag gezählt) — Windows (EXE) vs Android (APK).</p>
       <div id="usageChart" style="width:100%;overflow-x:auto;padding:8px 0;"></div>
       <div id="usageLegend" class="muted" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;"></div>
     </section>
