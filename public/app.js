@@ -286,24 +286,51 @@ function initPanel() {
       `${sessions.length} Gerät${sessions.length === 1 ? "" : "e"}`;
 
     const online = (session) => Date.now() - (session.lastSeen || 0) < 5 * 60 * 1000;
+    const seenIpBlock = new Set();
+    const verNum = (v) => String(v||"").split(".").map((n)=>parseInt(n,10)||0);
+    const verCmp = (a,b)=>{const A=verNum(a),B=verNum(b); for(let i=0;i<Math.max(A.length,B.length);i++){const d=(A[i]||0)-(B[i]||0); if(d) return d;} return 0;};
     $("sessions").innerHTML = groups.map((group) => {
       const latest = group.devices[0];
-      const devices = group.devices.map((session) => `<div class="device-line">
+      const latestVer = group.devices.reduce((best,s)=> verCmp(s.version,best)>0 ? s.version : best, latest.version||"0");
+      const mainDevices = [];
+      const oldDevices = [];
+      for (const session of group.devices) {
+        const isOld = verCmp(session.version, latestVer) < 0;
+        (isOld ? oldDevices : mainDevices).push(session);
+      }
+      const renderDevice = (session, hidden) => {
+        const ip = session.ip || "";
+        const showIpBlock = ip && !seenIpBlock.has(ip);
+        if (showIpBlock) seenIpBlock.add(ip);
+        return `<div class="device-line" ${hidden ? 'data-old-device="1" style="display:none;"' : ""}>
           <span class="pill ${online(session) ? "online" : "offline"}">${esc(session.platform)} ${esc(session.version)}</span>
-          <span class="muted">${esc(session.ip)}</span>
+          <span class="muted">${esc(ip)}</span>
           <span class="muted">${fmt(session.lastSeen)}</span>
           <button class="btn tiny" data-session="${esc(session.installId)}">Nachricht</button>
-          <button class="btn tiny danger" data-ipblock="${esc(session.ip)}">IP sperren</button>
-        </div>`).join("");
+          ${showIpBlock ? `<button class="btn tiny danger" data-ipblock="${esc(ip)}">IP sperren</button>` : ""}
+        </div>`;
+      };
+      const devices = mainDevices.map((s)=>renderDevice(s,false)).join("") + oldDevices.map((s)=>renderDevice(s,true)).join("");
+      const toggle = oldDevices.length ? `<div><button class="btn tiny" type="button" data-toggle-old="${esc(group.accountId || group.devices[0].installId)}">Ältere Versionen anzeigen (${oldDevices.length})</button></div>` : "";
       return `<tr>
-        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline · " + ago(latest.lastSeen)}</span></td>
+        <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline — " + ago(latest.lastSeen)}</span></td>
         <td>
           <strong>${esc(group.name)}</strong>${group.guest ? ' <span class="pill guest">Gast</span>' : ""}
           <span class="sub">${group.devices.length} Gerät${group.devices.length === 1 ? "" : "e"}${group.accountId ? " · " + esc(group.accountId) : ""}</span>
         </td>
-        <td>${devices}</td>
+        <td>${devices}${toggle}</td>
       </tr>`;
     }).join("");
+    document.querySelectorAll("[data-toggle-old]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cell = btn.closest("td");
+        if (!cell) return;
+        const olds = Array.from(cell.querySelectorAll('[data-old-device="1"]'));
+        const show = olds.length && olds[0].style.display === "none";
+        olds.forEach((el) => { el.style.display = show ? "" : "none"; });
+        btn.textContent = show ? "Ältere Versionen ausblenden" : `Ältere Versionen anzeigen (${olds.length})`;
+      });
+    });
   };
 
   const renderTarget = () => {
