@@ -291,7 +291,7 @@ pre {
 .toast.ok { border-color: rgba(120, 170, 255, 0.35); background: rgba(28, 44, 78, 0.94); }
 .toast.err { border-color: rgba(255,120,140,0.35); background: rgba(58, 28, 40, 0.94); }
 @keyframes toastIn { from { opacity:0; transform: translateX(120%);} to { opacity:1; transform: translateX(0);} }
-@keyframes toastOut { 0% { opacity:1; transform: translateX(0);} 92% { opacity:1; } 100% { opacity:0; transform: translateX(calc(-100vw - 120px)); } }
+@keyframes toastOut { 0% { opacity:1; transform: translateX(0);} 85% { opacity:1; } 100% { opacity:0; transform: translateX(calc(100% + 140px)); } }
 @media (max-width: 720px) { .toasts { top: 12px; right: 12px; left: 12px; width: auto; } }
 
 /* mobile press feedback */
