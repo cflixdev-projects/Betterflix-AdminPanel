@@ -66,6 +66,14 @@ body {
 .main { max-width: 640px; margin: 0 auto; padding: 10px 20px 56px; }
 .main.wide { max-width: 1120px; }
 .main.narrow { max-width: 460px; }
+/* centered login gate */
+.gate-body { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+.gate-body .hero { padding: 0 24px 18px; }
+.gate-body .gate-main { width: 100%; padding-bottom: 0; }
+@media (max-width: 600px) {
+  .gate-body { padding: 20px 0; justify-content: center; }
+  .gate-body .hero { padding: 0 18px 16px; }
+}
 
 .card {
   position: relative;
