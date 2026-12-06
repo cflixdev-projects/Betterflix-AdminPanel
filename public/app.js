@@ -171,7 +171,7 @@ function initPanel() {
     const fmtTime = (ts) => {
       if (!ts) return "-";
       const d = new Date(ts);
-      return d.toLocaleString("de-DE", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
+      return d.toLocaleString("en-GB", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
     };
 
     const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
@@ -197,11 +197,11 @@ function initPanel() {
       const date = (d.day || "");
       const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
-      const tip = `${fmtDE(date)}\nWindows (EXE): ${d.windows||0}\nAndroid (APK): ${d.android||0}\nGesamt: ${d.total||0}\nLetzte ffnung: ${fmtTime(d.lastOpenAt)}`;
+      const tip = `${fmtDE(date)} | Windows: ${d.windows||0} | Android: ${d.android||0} | Total: ${d.total||0} | Last open: ${fmtTime(d.lastOpenAt)}`;
       return `
         <g>
-          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
-          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>
+          <rect data-tip="${esc(tip)}" x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
+          <rect data-tip="${esc(tip)}" x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>
           ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
         </g>`;
     }).join("");
@@ -757,4 +757,40 @@ else if ($("app")) initPanel();
   kill();
   new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(kill, 500); setTimeout(kill, 1500);
+
+  // chart touch: pinch zoom + tap tooltip
+  (function(){
+    let tipEl=null; let pinchDist=null;
+    function getTip(){ if(!tipEl){ tipEl=document.createElement('div'); tipEl.id='usageTip'; tipEl.style.cssText='position:fixed;z-index:9999;max-width:280px;padding:10px 12px;border-radius:10px;background:#1b1828;border:1px solid #3a2f5f;color:#f4f4f7;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;display:none;white-space:pre-line;'; document.body.appendChild(tipEl);} return tipEl; }
+    function showTip(text,x,y){ const t=getTip(); t.textContent=text; t.style.display='block'; const pad=10; const r=t.getBoundingClientRect(); let left=x+12, top=y+12; if(left+r.width>window.innerWidth-pad) left=x-r.width-12; if(top+r.height>window.innerHeight-pad) top=y-r.height-12; t.style.left=Math.max(pad,left)+'px'; t.style.top=Math.max(pad,top)+'px'; }
+    function hideTip(){ const t=getTip(); t.style.display='none'; }
+    document.addEventListener('click', (e)=>{
+      const rect = e.target.closest && e.target.closest('rect[data-tip]');
+      if(rect){ showTip(rect.getAttribute('data-tip')||'', e.clientX, e.clientY); }
+      else if(!e.target.closest('#usageTip')) hideTip();
+    });
+    document.addEventListener('touchstart', (e)=>{
+      const sc = e.target.closest && e.target.closest('#usageScroll');
+      if(sc && e.touches.length===2){
+        const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
+        pinchDist=Math.hypot(dx,dy);
+      }
+    }, {passive:true});
+    document.addEventListener('touchmove', (e)=>{
+      const sc = e.target.closest && e.target.closest('#usageScroll');
+      if(sc && e.touches.length===2 && pinchDist){
+        const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
+        const d=Math.hypot(dx,dy);
+        const delta=d-pinchDist;
+        if(Math.abs(delta)>8){
+          window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom||44) + (delta>0?4:-4)));
+          pinchDist=d;
+          renderUsage();
+        }
+      }
+    }, {passive:true});
+    document.addEventListener('touchend', (e)=>{
+      if(e.touches.length<2) pinchDist=null;
+    }, {passive:true});
+  })();
 })();
