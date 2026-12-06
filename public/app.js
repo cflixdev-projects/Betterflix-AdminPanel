@@ -303,9 +303,7 @@ function initPanel() {
       const mainDevices = [];
       const oldDevices = [];
       for (const session of group.devices) {
-        const isOldVer = verCmp(session.version, latestVer) < 0;
-        const isMain = online(session) && !isOldVer;
-        (isMain ? mainDevices : oldDevices).push(session);
+        (online(session) ? mainDevices : oldDevices).push(session);
       }
       if (!mainDevices.length && oldDevices.length) mainDevices.push(oldDevices.shift());
       const isOpen = openGroups.has(groupKey);
