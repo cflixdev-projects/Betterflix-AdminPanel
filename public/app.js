@@ -404,9 +404,11 @@ function initPanel() {
         ? `<div class="delivery-list">${delivered.map((d) =>
             `<span>${esc(d.accountId || (d.installId || "").slice(0, 10))} - ${esc(d.platform || "")} - ${fmt(d.at)}</span>`).join("")}</div>`
         : '<div class="muted">not shown yet</div>';
+      const seenTag = delivered.length ? `<span class="pill online">Seen${delivered.length > 1 ? " ("+delivered.length+")" : ""}</span>` : `<span class="pill" style="background:rgba(240,192,64,.12);color:#f0c040;">Not seen</span>`;
       return `<div class="message-card">
         <div class="head">
           <strong>${esc(m.title)}</strong>
+          ${seenTag}
           <span class="muted">${fmt(m.createdAt)}</span>
           <button class="btn tiny danger" data-msg="${esc(m.id)}">Delete</button>
         </div>
@@ -561,7 +563,8 @@ function initPanel() {
     const title = (form.elements.title.value || "BetterFlix").trim();
     const message = (form.elements.message.value || "").trim();
     if (!message) { log("Push: message missing"); return; }
-    const platforms = target?.platform ? [target.platform] : ["windows","android"];
+    const platforms = target?.platform ? [target.platform] : ["android"];
+    if (platforms.includes("windows") && !platforms.includes("android")) { const msg = "Push is only available for Android."; log(msg); showToast(msg, "err"); return; }
     const payload = { action: "sendPush", title, message, platforms };
     if (target) { if (target.installId) payload.target = { installId: target.installId }; else if (target.accountId) payload.target = { accountId: target.accountId }; else if (target.guest) payload.target = { guest: true }; }
     try {
