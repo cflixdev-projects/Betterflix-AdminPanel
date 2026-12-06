@@ -183,10 +183,19 @@ exports.handler = async (event) => {
   } else if (ban) {
     blockedMessage += "\n\nDiese Sperre ist dauerhaft.";
   }
+  // provide direct update url for deprecated builds
+  let updateUrl = "";
+  try {
+    const reg = await fetch(SITE + "builds.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json());
+    const candidates = (reg.builds || []).filter((b) => b.platform === platform && b.status === "active");
+    const latest = candidates.sort((a,b)=>(b.versionCode||0)-(a.versionCode||0))[0];
+    if (latest && latest.file) updateUrl = SITE + latest.file;
+  } catch (e) { }
   return json(200, {
     ok: true,
     blocked,
     deprecated: override?.status === "deprecated",
+    updateUrl,
     message: blockedMessage,
     announcement: (!blocked && announcement) ? {
       enabled: true,
