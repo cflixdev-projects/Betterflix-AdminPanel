@@ -342,5 +342,50 @@ pre {
 .modal-msg { font-size: 13px; line-height: 1.6; color: #b8b4c8; }
 .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top: 18px; }
 
-#buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 12px; }
-#buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 11px; color: #b8b4c8; }
+#buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 13px; }
+#buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 12.5px; color: #cdc9dc; font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
+@media (min-width: 900px) {
+  #buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 14px; }
+  #buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 13.5px; }
+}
+@media (min-width: 1200px) {
+  #buildsWindows td, #buildsWindows th, #buildsAndroid td, #buildsAndroid th { font-size: 15px; }
+  #buildsWindows td:first-child, #buildsAndroid td:first-child { font-size: 14.5px; }
+}
+
+
+/* ------------------------------ usage chart ------------------------------ */
+.usage-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(180deg, #171527, #12101c); }
+.kpi-label { color: var(--muted2); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.7px; }
+.kpi-value { font-size: 21px; font-weight: 700; color: #f4f4f7; line-height: 1.12; }
+.kpi-value.win { color: #b9a6ff; }
+.kpi-value.and { color: #5fe39a; }
+.kpi-sub { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted2); }
+.usage-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.usage-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: #151320; color: var(--muted2); font: inherit; font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.chip-toggle.on { border-color: rgba(124,111,255,.5); background: rgba(124,111,255,.12); color: #efeaff; }
+.chip-toggle .dot { width: 8px; height: 8px; border-radius: 50%; background: #5a5570; }
+.chip-toggle .dot.win { background: #b9a6ff; }
+.chip-toggle .dot.and { background: #5fe39a; }
+.chip-toggle .dot.trend { background: #8fb0ff; }
+.usage-zoom { display: flex; align-items: center; gap: 8px; }
+.chart-shell { display: flex; border: 1px solid #3a2f5f; border-radius: 16px; overflow: hidden; background: #0f0e17; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+.chart-axis { flex: 0 0 auto; background: #0d0c15; border-right: 1px solid #26233a; z-index: 2; }
+.chart-scroll { overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; padding-bottom: 2px; }
+.chart-scroll rect.ubar { transition: opacity .12s; cursor: pointer; }
+.chart-scroll rect.ubar:hover { opacity: .82; }
+.chart-scroll circle.udot { cursor: pointer; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.lg.win { background: linear-gradient(180deg, #b9a6ff, #6d28d9); }
+.lg.and { background: linear-gradient(180deg, #6ef2a8, #149a52); }
+.lg.trend { background: #8fb0ff; border-radius: 50%; }
+@media (max-width: 900px) {
+  .usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usage-kpis .kpi:first-child { grid-column: span 2; }
+}
+@media (min-width: 900px) {
+  .kpi-value { font-size: 23px; }
+  .chart-scroll svg, .chart-axis svg { height: 300px; }
+}

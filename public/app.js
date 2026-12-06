@@ -193,15 +193,31 @@ function initPanel() {
     if (!el) return;
     if (!days.length) { el.innerHTML = '<div class="muted">No usage data yet.</div>'; if(legend) legend.innerHTML=''; return; }
 
-    window.__usageZoom = window.__usageZoom || 44;
-    const groupW = Math.max(28, Math.min(90, window.__usageZoom));
-    const H = 280;
-    const padL = 10, padR = 18, padT = 20, padB = 40;
-    const axisW = 42;
-    const W = Math.max(500, padL + padR + days.length * groupW);
+    const series = window.__chartSeries || (window.__chartSeries = { win: true, and: true, trend: true });
+    window.__usageZoom = window.__usageZoom || 46;
+    const groupW = Math.max(30, Math.min(96, window.__usageZoom));
+    const H = 300;
+    const padL = 12, padR = 22, padT = 30, padB = 48;
+    const axisW = 46;
+    const W = Math.max(560, padL + padR + days.length * groupW);
     const iw = W - padL - padR;
     const ih = H - padT - padB;
-    const max = Math.max(1, ...days.map((d) => Math.max(d.windows || 0, d.android || 0, d.total || 0)));
+
+    const totalOf = (d) => (typeof d.total === "number" ? d.total : (d.windows || 0) + (d.android || 0));
+
+    let maxVal = 1;
+    for (const d of days) {
+      if (series.win) maxVal = Math.max(maxVal, d.windows || 0);
+      if (series.and) maxVal = Math.max(maxVal, d.android || 0);
+      if (series.trend) maxVal = Math.max(maxVal, totalOf(d));
+    }
+    const rough = maxVal / 4;
+    const pow = Math.pow(10, Math.floor(Math.log10(Math.max(1, rough))));
+    const unit = [1, 2, 2.5, 5, 10].find((u) => rough <= u * pow) || 10;
+    const step = unit * pow;
+    const max = Math.max(step, Math.ceil(maxVal / step) * step);
+    const tickCount = Math.max(1, Math.round(max / step));
+    const ticks = Array.from({ length: tickCount + 1 }, (_, i) => Math.round(i * step * 100) / 100);
 
     const fmtDE = (iso) => {
       if (!iso) return "";
@@ -212,77 +228,155 @@ function initPanel() {
       const d = new Date(ts);
       return d.toLocaleString("en-GB", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
     };
+    const fmtInt = (n) => Number(n || 0).toLocaleString("en-GB");
+    const todayISO = (() => {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + day;
+    })();
 
-    const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
-    const grid = ticks.map((v) => {
-      const y = padT + ih - (v / max) * ih;
-      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#2a2540" stroke-dasharray="4 4"/>`;
-    }).join("");
-    const axis = ticks.map((v) => {
-      const y = padT + ih - (v / max) * ih;
-      return `<text x="${axisW-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="#8a86a3">${v}</text>`;
-    }).join("");
+    const sumWin = days.reduce((a, d) => a + (d.windows || 0), 0);
+    const sumAnd = days.reduce((a, d) => a + (d.android || 0), 0);
+    const sumTotal = days.reduce((a, d) => a + totalOf(d), 0);
+    const peak = days.reduce((best, d) => (totalOf(d) > totalOf(best) ? d : best), days[0]);
+    const avg = sumTotal / days.length;
 
+    const y = (v) => padT + ih - (Math.max(0, v) / max) * ih;
+    const grid = ticks.map((v) => `<line x1="${padL}" y1="${y(v).toFixed(1)}" x2="${W-padR}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? "#332e4d" : "#262239"}" stroke-dasharray="${v === 0 ? "0" : "4 5"}"/>`).join("");
+    const axis = ticks.map((v) => `<text x="${axisW-8}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#9a96b4">${fmtInt(v)}</text>`).join("");
+    const avgY = y(avg);
+    const avgLine = `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W-padR}" y2="${avgY.toFixed(1)}" stroke="#f0c040" stroke-width="1" stroke-dasharray="2 4" opacity=".5"/><text x="${(W-padR-4).toFixed(1)}" y="${(avgY-6).toFixed(1)}" text-anchor="end" font-size="10" fill="#f0c040" opacity=".85">avg ${avg.toFixed(1)}</text>`;
+
+    const tipOf = (d) => {
+      const date = d.day || "";
+      const weekday = date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" }) : "";
+      return fmtDE(date) + "  ·  " + weekday + "\nWindows: " + (d.windows || 0) + "\nAndroid: " + (d.android || 0) + "\nTotal: " + totalOf(d) + "\nLast open: " + fmtTime(d.lastOpenAt || d.lastSeenAt);
+    };
+
+    const monthMarks = [];
     const bars = days.map((d, i) => {
       const gx = padL + i * groupW;
       const gap = 4;
-      const bw = Math.max(6, (groupW - gap * 3) / 2);
+      const activeCount = (series.win ? 1 : 0) + (series.and ? 1 : 0);
+      const bw = Math.max(6, (groupW - gap * (activeCount + 1)) / Math.max(1, activeCount));
       const winH = ((d.windows || 0) / max) * ih;
       const andH = ((d.android || 0) / max) * ih;
-      const winX = gx + gap;
-      const andX = winX + bw + 2;
-      const winY = padT + ih - winH;
-      const andY = padT + ih - andH;
-      const date = (d.day || "");
-      const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
-      const showLabel = groupW >= 40 ? true : (i % 2 === 0);
-      const tip = `${fmtDE(date)} | Windows: ${d.windows||0} | Android: ${d.android||0} | Total: ${d.total||0} | Last open: ${fmtTime(d.lastOpenAt)}`;
+      let cursor = gx + gap;
+      const winX = cursor;
+      if (series.win) cursor += bw + (series.and ? 2 : 0);
+      const andX = cursor;
+      const date = d.day || "";
+      const label = date ? date.slice(8,10) + "." + date.slice(5,7) + "." : "";
+      const isToday = date === todayISO;
+      const isPeak = peak && peak.day === date && totalOf(peak) > 0;
+      const showLabel = groupW >= 46 ? true : (i % 2 === 0);
+      const tip = tipOf(d);
+      if (date && date.slice(8,10) === "01") {
+        monthMarks.push(`<line x1="${gx.toFixed(1)}" y1="${padT}" x2="${gx.toFixed(1)}" y2="${padT+ih}" stroke="#332e4d"/><text x="${(gx+3).toFixed(1)}" y="${padT-10}" font-size="10" fill="#8a86a3">${date.slice(5,7)}/${date.slice(0,4)}</text>`);
+      }
       return `
         <g>
-          <rect data-tip="${esc(tip)}" x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>
-          <rect data-tip="${esc(tip)}" x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>
-          ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
+          ${(isToday || isPeak) ? `<rect x="${(gx+1).toFixed(1)}" y="${padT}" width="${(groupW-2).toFixed(1)}" height="${ih}" rx="7" fill="${isToday ? "rgba(124,111,255,.10)" : "rgba(240,192,64,.06)"}"/>` : ""}
+          ${series.win ? `<rect class="ubar" data-tip="${esc(tip)}" x="${winX.toFixed(1)}" y="${y(d.windows||0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="url(#gWin)"><title>${esc(tip)}</title></rect>` : ""}
+          ${series.and ? `<rect class="ubar" data-tip="${esc(tip)}" x="${andX.toFixed(1)}" y="${y(d.android||0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="url(#gAnd)"><title>${esc(tip)}</title></rect>` : ""}
+          ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-14}" text-anchor="middle" font-size="10" fill="${isToday ? "#c9c4ff" : "#9a96ad"}" font-weight="${isToday ? "600" : "400"}">${label}</text>` : ""}
+          ${isToday ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-30}" text-anchor="middle" font-size="9" fill="#a99fff">today</text>` : ""}
         </g>`;
     }).join("");
+    const marks = monthMarks.join("");
+
+    let trend = "";
+    if (series.trend) {
+      const pts = days.map((d, i) => ({ x: padL + i * groupW + groupW / 2, y: y(totalOf(d)) }));
+      let dPath = pts.length ? `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}` : "";
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i-1], q = pts[i];
+        const cx = (p.x + q.x) / 2;
+        dPath += ` C ${cx.toFixed(2)} ${p.y.toFixed(2)}, ${cx.toFixed(2)} ${q.y.toFixed(2)}, ${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+      }
+      const area = pts.length ? `${dPath} L ${pts[pts.length-1].x.toFixed(2)} ${(padT+ih).toFixed(2)} L ${pts[0].x.toFixed(2)} ${(padT+ih).toFixed(2)} Z` : "";
+      const dots = pts.map((p, i) => `<circle class="udot" data-tip="${esc(tipOf(days[i]))}" cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="${days[i].day === todayISO ? 4.2 : 2.8}" fill="#cfe0ff" stroke="#5b7cff" stroke-width="1.5"><title>${esc(tipOf(days[i]))}</title></circle>`).join("");
+      trend = `<path d="${area}" fill="url(#gTrend)" opacity=".5"/><path d="${dPath}" fill="none" stroke="#8fb0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+    }
 
     el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-        <div class="muted" style="font-size:12px;">Scroll to zoom. Drag/scroll horizontally.</div>
-        <div style="display:flex;gap:8px;">
+      <div class="usage-kpis">
+        <div class="kpi"><span class="kpi-label">Total opens</span><span class="kpi-value">${fmtInt(sumTotal)}</span></div>
+        <div class="kpi"><span class="kpi-label">Windows</span><span class="kpi-value win">${fmtInt(sumWin)}</span></div>
+        <div class="kpi"><span class="kpi-label">Android</span><span class="kpi-value and">${fmtInt(sumAnd)}</span></div>
+        <div class="kpi"><span class="kpi-label">Daily average</span><span class="kpi-value">${avg.toFixed(1)}</span></div>
+        <div class="kpi"><span class="kpi-label">Peak day</span><span class="kpi-value">${fmtInt(totalOf(peak))}<span class="kpi-sub">${peak && peak.day ? fmtDE(peak.day).slice(0,5) : ""}</span></span></div>
+      </div>
+      <div class="usage-toolbar">
+        <div class="usage-toggles">
+          <button class="chip-toggle${series.win ? " on" : ""}" type="button" data-series="win"><span class="dot win"></span>Windows</button>
+          <button class="chip-toggle${series.and ? " on" : ""}" type="button" data-series="and"><span class="dot and"></span>Android</button>
+          <button class="chip-toggle${series.trend ? " on" : ""}" type="button" data-series="trend"><span class="dot trend"></span>Total trend</button>
+        </div>
+        <div class="usage-zoom">
+          <span class="muted">Scroll to zoom</span>
           <button class="btn tiny" type="button" id="usageZoomOut">-</button>
           <button class="btn tiny" type="button" id="usageZoomIn">+</button>
         </div>
       </div>
-      <div style="display:flex;border:1px solid #3a2f5f;border-radius:14px;overflow:hidden;background:#100e18;box-shadow:0 8px 24px rgba(0,0,0,.25);">
-        <div style="flex:0 0 ${axisW}px;background:#12101a;border-right:1px solid #26233a;z-index:2;">
+      <div class="chart-shell">
+        <div class="chart-axis">
           <svg viewBox="0 0 ${axisW} ${H}" style="width:${axisW}px;height:${H}px;display:block;">
-            <rect x="0" y="0" width="${axisW}" height="${H}" fill="#100e18"></rect>
+            <rect x="0" y="0" width="${axisW}" height="${H}" fill="#0f0e17"></rect>
             ${axis}
-            <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550" />
+            <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550"/>
           </svg>
         </div>
-        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;padding-bottom:2px;">
+        <div id="usageScroll" class="chart-scroll">
           <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
-            <defs><linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient><linearGradient id="gAnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="0" y="0" width="${W}" height="${H}" fill="#100e18"></rect>
+            <defs>
+              <linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b9a6ff"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient>
+              <linearGradient id="gAnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ef2a8"/><stop offset="100%" stop-color="#149a52"/></linearGradient>
+              <linearGradient id="gTrend" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7fa4ff" stop-opacity=".45"/><stop offset="100%" stop-color="#7fa4ff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <rect x="0" y="0" width="${W}" height="${H}" fill="#0f0e17"></rect>
             ${grid}
-            <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550" />
+            ${marks}
+            ${avgLine}
             ${bars}
+            ${trend}
+            <line x1="${padL}" y1="${padT+ih}" x2="${W-padR}" y2="${padT+ih}" stroke="#3a3550"/>
           </svg>
         </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Side by side per day - left scale stays visible</span>`;
+    if (legend) legend.innerHTML = `<span><span class="lg win"></span>Windows ${fmtInt(sumWin)}</span><span><span class="lg and"></span>Android ${fmtInt(sumAnd)}</span><span><span class="lg trend"></span>Total trend</span><span class="muted">Dashed line = daily average · ${days.length} days shown</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
       const prev = window.__usageScrollLeft || 0;
       sc.scrollLeft = prev;
       sc.addEventListener("scroll", () => { window.__usageScrollLeft = sc.scrollLeft; }, { passive: true });
-      sc.onwheel = (e) => { e.preventDefault(); const oldW = (window.__usageZoom||44); const next = Math.max(28, Math.min(90, oldW + (e.deltaY < 0 ? 6 : -6))); if(next===oldW) return; const ratio = sc.scrollLeft / Math.max(1, sc.scrollWidth - sc.clientWidth); window.__usageZoom = next; renderUsage(); const sc2=$("usageScroll"); if(sc2) sc2.scrollLeft = ratio * Math.max(0, sc2.scrollWidth - sc2.clientWidth); };
+      sc.onwheel = (e) => {
+        e.preventDefault();
+        const oldW = window.__usageZoom || 46;
+        const next = Math.max(30, Math.min(96, oldW + (e.deltaY < 0 ? 6 : -6)));
+        if (next === oldW) return;
+        const ratio = sc.scrollLeft / Math.max(1, sc.scrollWidth - sc.clientWidth);
+        window.__usageZoom = next;
+        renderUsage();
+        const sc2 = $("usageScroll");
+        if (sc2) sc2.scrollLeft = ratio * Math.max(0, sc2.scrollWidth - sc2.clientWidth);
+      };
     }
-    const zin = $("usageZoomIn"); const zout = $("usageZoomOut");
-    if (zin) zin.onclick = () => { window.__usageScrollLeft = ($("usageScroll")||{}).scrollLeft || 0; window.__usageZoom = Math.min(90, (window.__usageZoom || 44) + 8); renderUsage(); };
-    if (zout) zout.onclick = () => { window.__usageScrollLeft = ($("usageScroll")||{}).scrollLeft || 0; window.__usageZoom = Math.max(28, (window.__usageZoom || 44) - 8); renderUsage(); };
+    const zin = $("usageZoomIn");
+    const zout = $("usageZoomOut");
+    if (zin) zin.onclick = () => { window.__usageScrollLeft = ($("usageScroll") || {}).scrollLeft || 0; window.__usageZoom = Math.min(96, (window.__usageZoom || 46) + 8); renderUsage(); };
+    if (zout) zout.onclick = () => { window.__usageScrollLeft = ($("usageScroll") || {}).scrollLeft || 0; window.__usageZoom = Math.max(30, (window.__usageZoom || 46) - 8); renderUsage(); };
+    el.querySelectorAll("[data-series]").forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.getAttribute("data-series");
+        window.__chartSeries = { ...series, [key]: !series[key] };
+        if (!window.__chartSeries.win && !window.__chartSeries.and && !window.__chartSeries.trend) window.__chartSeries.trend = true;
+        renderUsage();
+      };
+    });
   };
 
   const render = () => {
