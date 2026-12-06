@@ -88,6 +88,15 @@ function initPanel() {
   window.__showHidden = !!window.__showHidden;
 
   const log = (text) => { $("log").textContent = text || "(no output)"; };
+  function showToast(message, type) {
+    const wrap = document.getElementById("toasts");
+    if (!wrap) return;
+    const el = document.createElement("div");
+    el.className = "toast " + (type || "");
+    el.textContent = message;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(6px)"; setTimeout(() => el.remove(), 180); }, 2600);
+  }
 
   // Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
   // the admin just made. Keep local changes for two minutes or until the
@@ -558,7 +567,8 @@ function initPanel() {
     try {
       const res = await api("/api/admin", payload);
       const p = res.push || {};
-      log(p.ok ? ("Push sent (" + (p.sent||0) + ")") : ("Push error: " + (p.error||"unknown")));
+      const msg = p.ok ? ("Push sent (" + (p.sent||0) + ")") : ("Push error: " + (p.error||"unknown"));
+      log(msg); showToast(msg, p.ok ? "ok" : "err");
       if (p.ok) { form.elements.message.value = ""; form.elements.title.value = ""; load().catch(()=>{}); }
     } catch (e) { log("Push error: " + e.message); }
   });
@@ -624,7 +634,7 @@ function initPanel() {
       pendingDeletes.add(btn.dataset.msg);
       applyPending();
       render();
-      log("Message deleted.");
+      log("Message deleted."); showToast("Message deleted","ok");
     } catch (e) { log(e.message); }
   });
 
@@ -642,7 +652,7 @@ function initPanel() {
         const res = await api("/api/admin", { action: "blockIp", ip, message, until });
         state.blockedIps = [res.blocked, ...(state.blockedIps || []).filter((b) => b.ip !== ip)];
         renderBlockedIps();
-        log("IP blocked: " + ip);
+        log("IP blocked: " + ip); showToast("IP blocked","ok");
       } catch (e) { log(e.message); }
       return;
     }
@@ -699,7 +709,7 @@ function initPanel() {
           state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
         }
         renderUsers();
-        log((isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid));
+        const umsg=(isDelete ? "User deleted/blocked: " : "User blocked: ") + (payload.username || payload.email || payload.uid); log(umsg); showToast(isDelete ? "User deleted/blocked" : "User blocked","ok");
       } catch (e) { log(e.message); }
     } else {
       if (!confirm("Sperre aufheben?")) return;
