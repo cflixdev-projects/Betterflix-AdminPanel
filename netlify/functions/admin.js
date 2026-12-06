@@ -69,8 +69,9 @@ exports.handler = async (event) => {
     } catch (e) { push = { ok: false, error: String(e.message || e) }; }
     const id = "push-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
     const record = { id, title, message, target, platforms: Array.isArray(payload.platforms)?payload.platforms:[], createdAt: Date.now(), ok: !!push.ok, sent: sentCount, error: push.error || null };
-    try { await store.setJSON(`pushes/${id}`, record); } catch (e) {}
-    return json(200, { ok: true, push: { ...push, sent: sentCount, id } });
+    let stored = true; let storeErr = null;
+    try { await store.setJSON(`pushes/${id}`, record); } catch (e) { stored = false; storeErr = String(e.message||e); }
+    return json(200, { ok: true, push: { ...push, sent: sentCount, id, stored, storeErr } });
   }
 
   if (action === "send") {

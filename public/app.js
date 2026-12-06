@@ -412,9 +412,9 @@ function initPanel() {
           <span class="muted">${fmt(m.createdAt)}</span>
           <button class="btn tiny danger" data-msg="${esc(m.id)}">Delete</button>
         </div>
-        <div>${esc(m.message)}</div>
-        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
-        <div class="muted">Shown: ${delivered.length}</div>
+        <div class="body">${esc(m.message)}</div>
+        <div class="meta">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)} - ${m.once ? "once" : "repeat"}</div>
+        <div class="meta">Shown: ${delivered.length}</div>
         ${seen}
       </div>`;
     }).join("");
@@ -438,9 +438,9 @@ function initPanel() {
           ${status}
           <span class="muted">${fmt(p.createdAt)}</span>
         </div>
-        <div>${esc(p.message || "")}</div>
-        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}${p.sent ? ` - ${p.sent} device(s)` : ""}</div>
-        ${p.error && !p.ok ? `<div class="muted">Error: ${esc(p.error)}</div>` : ""}
+        <div class="body">${esc(p.message || "")}</div>
+        <div class="meta">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}${p.sent ? ` - ${p.sent} device(s)` : ""}</div>
+        ${p.error && !p.ok ? `<div class="meta" style="color:#ff8a96;">Error: ${esc(p.error)}</div>` : ""}
       </div>`;
     }).join("") + (list.length > 3 ? `<div style="margin-top:8px;"><button class="btn tiny" type="button" id="pushHistoryToggle">${isOpen ? "Show less" : `Show all (${list.length - 3} more)`}</button></div>` : "");
     const hb = $("pushHistoryToggle");
@@ -463,10 +463,10 @@ function initPanel() {
           <strong>${esc(m.title)}</strong>
           <span class="muted">${fmt(m.createdAt)}</span>
         </div>
-        <div>${esc(m.message)}</div>
-        <div class="muted">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}</div>
+        <div class="body">${esc(m.message)}</div>
+        <div class="meta">Recipient: <span class="target">${esc(tgt)}</span> - ${esc(platforms)}</div>
       </div>`;
-    }).join("") + (list.length > 3 ? `<div style="margin-top:8px;"><button class="btn tiny" type="button" id="historyToggle">${isOpen ? "Show less" : `Show all (${list.length - 3} more)`}</button></div>` : "");
+    }).join("") + (list.length > 3 ? `<div style="margin-top:10px;"><button class="btn tiny" type="button" id="historyToggle">${isOpen ? "Show less" : `Show all (${list.length - 3} more)`}</button></div>` : "");
     const hb = $("historyToggle");
     if (hb) hb.onclick = () => { window.__historyOpen = !window.__historyOpen; renderHistory(); };
   };
