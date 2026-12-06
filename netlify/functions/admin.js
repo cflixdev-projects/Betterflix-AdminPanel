@@ -1,7 +1,7 @@
 ﻿const crypto = require("crypto");
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { json, isAuthed } = require("../../lib/auth");
-const { deleteFirebaseAuthUser, sendBanEmail } = require("../../lib/notify");
+const { deleteFirebaseAuthUser, sendBanEmail, sendFcm } = require("../../lib/notify");
 
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
@@ -63,7 +63,28 @@ exports.handler = async (event) => {
       createdAt: Date.now(),
     });
     const stored = await store.get(`messages/${id}`, { type: "json" });
-    return json(200, { ok: true, id, message: stored });
+
+    // Best-effort push notification (requires FCM tokens + FIREBASE_SERVICE_ACCOUNT_JSON).
+    let push = null;
+    try {
+      const { blobs } = await store.list({ prefix: "sessions/" });
+      const tokens = [];
+      for (const blob of blobs) {
+        const sess = await store.get(blob.key, { type: "json" });
+        if (!sess || !sess.fcmToken) continue;
+        const platforms = stored.platforms || [];
+        if (platforms.length && !platforms.includes(sess.platform)) continue;
+        const t = stored.target || {};
+        const targeted = t.installId || t.accountId || t.guest;
+        const matches = !targeted || (t.installId && t.installId === sess.installId) || (t.accountId && t.accountId === sess.accountId) || (t.guest === true && !!sess.guest);
+        if (matches) tokens.push(sess.fcmToken);
+      }
+      const uniq = [...new Set(tokens)].slice(0, 50);
+      if (uniq.length) push = await sendFcm(uniq, stored.title || "BetterFlix", stored.message || "");
+      else push = { ok: false, error: "no fcm tokens" };
+    } catch (e) { push = { ok: false, error: String(e.message || e) }; }
+
+    return json(200, { ok: true, id, message: stored, push });
   }
 
   if (action === "deleteMessage") {
@@ -113,24 +134,48 @@ exports.handler = async (event) => {
       await store.delete(key);
       return json(200, { ok: true, blocked: null });
     }
+    const now = Date.now();
+    const isDelete = !!payload.deleted;
+    const deleteAfterMs = 3 * 24 * 60 * 60 * 1000; // 3 days deactivated before final delete
+    const watchHistory = Array.isArray(payload.watchHistory) ? payload.watchHistory.slice(0, 200) : [];
     const blocked = {
       uid, email, username,
-      message: String(payload.message || "Dieses Konto wurde gesperrt.").slice(0, 300),
+      message: String(payload.message || (isDelete ? "Dieses Konto wurde deaktiviert und wird bald geloescht." : "Dieses Konto wurde gesperrt.")).slice(0, 500),
       until: Number(payload.until) > 0 ? Number(payload.until) : 0,
-      deleted: !!payload.deleted,
-      createdAt: Date.now(),
+      deleted: isDelete,
+      deactivatedAt: isDelete ? now : 0,
+      deleteAt: isDelete ? (now + deleteAfterMs) : 0,
+      restored: false,
+      finalDeleted: false,
+      watchHistory,
+      createdAt: now,
     };
     await store.setJSON(key, blocked);
 
     let mail = null;
     let authDelete = null;
-    // Send email if configured
-    try { mail = await sendBanEmail(email, blocked.deleted ? "BetterFlix Konto gelöscht" : "BetterFlix Konto gesperrt", blocked.message); } catch (e) { mail = { ok:false, error:String(e.message||e) }; }
-    // Delete real Firebase Auth account if requested and configured
-    if (blocked.deleted && uid) {
-      try { authDelete = await deleteFirebaseAuthUser(uid); } catch (e) { authDelete = { ok:false, error:String(e.message||e) }; }
-    }
-    return json(200, { ok: true, blocked, mail, authDelete });
+    try {
+      const subject = isDelete ? "BetterFlix Konto deaktiviert (Loeschung in 3 Tagen)" : "BetterFlix Konto gesperrt";
+      const lines = [blocked.message, ""];
+      if (isDelete) {
+        const delDate = new Date(blocked.deleteAt).toLocaleString("de-DE");
+        lines.push(`Dein Konto ist jetzt deaktiviert und wird am ${delDate} endgueltig geloescht.`);
+        lines.push("Wenn du es wiederherstellen moechtest, kontaktiere den Support innerhalb von 3 Tagen.");
+        if (watchHistory.length) {
+          lines.push("", "Deine Watch-History:");
+          for (const h of watchHistory.slice(0, 100)) {
+            const title = h.showTitle || h.title || "-";
+            const meta = h.isMovie ? "Film" : `S${h.season||0} E${h.episode||0}`;
+            lines.push(`- ${title} (${meta})`);
+          }
+        }
+      } else if (blocked.until && blocked.until > now) {
+        lines.push(`Gesperrt bis: ${new Date(blocked.until).toLocaleString("de-DE")}`);
+      }
+      mail = await sendBanEmail(email, subject, lines.join("\n"));
+    } catch (e) { mail = { ok:false, error:String(e.message||e) }; }
+    // Do NOT delete Firebase Auth immediately; scheduled finalize handles it after 3 days.
+    return json(200, { ok: true, blocked, mail, authDelete, note: isDelete ? "Account deactivated for 3 days before final deletion." : undefined });
   }
 
   if (action === "logout") {

@@ -22,6 +22,7 @@ exports.handler = async (event) => {
   const accountId = clean(q.account, 128);
   const accountName = clean(q.name, 64);
   const guest = q.guest === "1" || !accountId;
+  const fcmToken = clean(q.fcm, 512);
   const ip = String(
     event.headers["x-nf-client-connection-ip"] ||
     (event.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown"
@@ -46,6 +47,7 @@ exports.handler = async (event) => {
         guest,
         ip,
         userAgent: String(event.headers["user-agent"] || "").slice(0, 160),
+        fcmToken: fcmToken || previous?.fcmToken || "",
         firstSeen: previous?.firstSeen || now,
         lastSeen: now,
       });
@@ -177,7 +179,14 @@ exports.handler = async (event) => {
   const blocked = !!ipBlock || !!accountBlock || override?.status === "blocked";
   let blockedMessage = ipBlock?.message || accountBlock?.message || override?.message || "";
   const ban = ipBlock || accountBlock;
-  if (ban && ban.until && ban.until > now) {
+  if (ban && ban.deleted && ban.deleteAt && ban.deleteAt > now) {
+    const untilText = new Date(ban.deleteAt).toLocaleString("de-DE");
+    const days = Math.max(0, Math.ceil((ban.deleteAt - now) / 86400000));
+    blockedMessage += `\n\nKonto ist deaktiviert und wird am ${untilText} (in ca. ${days} Tag(en)) endgueltig geloescht.`;
+    blockedMessage += "\nWenn du es wiederherstellen moechtest, kontaktiere den Support innerhalb dieser Zeit.";
+  } else if (ban && ban.deleted && ban.deleteAt && ban.deleteAt <= now) {
+    blockedMessage += "\n\nDieses Konto wurde endgueltig geloescht.";
+  } else if (ban && ban.until && ban.until > now) {
     const untilText = new Date(ban.until).toLocaleString("de-DE");
     blockedMessage += `\n\nGesperrt bis: ${untilText}.`;
   } else if (ban) {

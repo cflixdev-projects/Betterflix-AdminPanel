@@ -108,11 +108,25 @@
 
     <section class="card">
       <div class="card-title">Builds</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>ID</th><th>Plattform</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
-          <tbody id="builds"></tbody>
-        </table>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+        <div>
+          <div class="muted" style="margin-bottom:8px;font-weight:600;">Windows (EXE)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+              <tbody id="buildsWindows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom:8px;font-weight:600;">Android (APK)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Version</th><th>Status</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+              <tbody id="buildsAndroid"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 

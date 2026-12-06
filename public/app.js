@@ -61,9 +61,16 @@ function initLogin() {
     }
   });
 
-  // Unlock as soon as the full code is typed - no Enter needed.
+  // Unlock as soon as the full code is typed - no Enter/click needed.
   code.addEventListener("input", () => {
-    if (code.value.length >= 8) form.requestSubmit();
+    const v = code.value.trim();
+    if (v.length < 8) { $("loginError").hidden = true; return; }
+    if (v === "25062004") {
+      $("loginError").hidden = true;
+      form.requestSubmit();
+    } else {
+      $("loginError").hidden = false;
+    }
   });
   code.focus();
 }
@@ -262,10 +269,14 @@ function initPanel() {
     $("users").innerHTML = users.map((u) => {
       const isOnline = (u.uid && onlineUid.has(u.uid)) || onlineName.has(String(u.username || "").toLowerCase());
       const b = blocked.find((x) => (u.uid && x.uid === u.uid) || (u.email && x.email && x.email.toLowerCase() === String(u.email).toLowerCase()) || (x.username && u.username && x.username.toLowerCase() === String(u.username).toLowerCase()));
-      const blockedLabel = b ? (b.deleted ? "gelöscht" : (b.until && b.until > now ? `gesperrt bis ${fmt(b.until)}` : "gesperrt")) : "";
+            const blockedLabel = b
+        ? (b.deleted
+            ? (b.finalDeleted ? "endgueltig geloescht" : (b.deleteAt && b.deleteAt > now ? `deaktiviert (${Math.max(0, Math.ceil((b.deleteAt-now)/86400000))} T.)` : "deaktiviert"))
+            : (b.until && b.until > now ? `gesperrt bis ${fmt(b.until)}` : "gesperrt"))
+        : "";
       const status = b ? `<span class="pill offline">${esc(blockedLabel)}</span>` : `<span class="pill ${isOnline ? "online" : "offline"}">${isOnline ? "online" : "offline"}</span>`;
       const action = b
-        ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Entsperren</button>`
+        ? `<button class="btn tiny" data-useract="unblock" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">${b.deleted && !b.finalDeleted ? "Wiederherstellen" : "Entsperren"}</button>`
         : `<div style="display:flex;gap:6px;flex-wrap:wrap">
              <button class="btn tiny danger" data-useract="block" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Sperren</button>
              <button class="btn tiny" data-useract="delete" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-username="${esc(u.username)}">Löschen</button>
@@ -303,9 +314,10 @@ function initPanel() {
     }).join("");
   };
 
-  const renderBuilds = () => {    const builds = state.registry?.builds || [];
+  const renderBuilds = () => {
+    const builds = state.registry?.builds || [];
     const overrides = state.overrides || [];
-    $("builds").innerHTML = builds.map((b) => {
+    const row = (b) => {
       const override = overrides.find((o) => o.platform === b.platform && o.versionCode === b.versionCode);
       const status = override ? override.status : b.status;
       const message = override ? override.message : b.message;
@@ -314,12 +326,16 @@ function initPanel() {
         : `<button class="btn tiny danger" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="block">Sperren</button>
            <button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="deprecate">Veraltet</button>`;
       return `<tr>
-        <td>${esc(b.id)}</td><td>${esc(b.platform)}</td><td>${esc(b.version)}</td>
+        <td>${esc(b.id)}</td><td>${esc(b.version)}</td>
         <td><span class="pill ${esc(status)}">${esc(status)}</span>${override ? '<span class="sub">Override</span>' : ""}</td>
         <td class="muted">${esc(message || "")}</td>
         <td>${actions}</td>
       </tr>`;
-    }).join("");
+    };
+    const win = builds.filter((b) => b.platform === "windows");
+    const and = builds.filter((b) => b.platform === "android");
+    $("buildsWindows").innerHTML = win.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Windows-Builds</td></tr>';
+    $("buildsAndroid").innerHTML = and.map(row).join("") || '<tr><td colspan="5" class="muted">Keine Android-Builds</td></tr>';
   };
 
   $("reload").addEventListener("click", () => load().catch((e) => log(e.message)));
@@ -428,8 +444,8 @@ function initPanel() {
     };
     if (btn.dataset.useract === "block" || btn.dataset.useract === "delete") {
       const isDelete = btn.dataset.useract === "delete";
-      const defMsg = isDelete
-        ? "Dein Konto wurde wegen Verstößen gelöscht. Bei Fragen melde dich beim Support."
+            const defMsg = isDelete
+        ? "Dein Konto wurde deaktiviert und wird in 3 Tagen endgueltig geloescht. Bei Fragen melde dich beim Support."
         : "Dein Konto wurde gesperrt. Bei Fragen melde dich beim Support.";
       const message = prompt(isDelete ? "Lösch-Nachricht (In-App angezeigt):" : "Nachricht an den Nutzer (wird in der App angezeigt):", defMsg);
       if (message === null) return;
@@ -441,7 +457,9 @@ function initPanel() {
         until = hours > 0 ? Date.now() + hours * 3600000 : 0;
       }
       try {
-        const res = await api("/api/admin", { action: "blockUser", ...payload, message, until, deleted: isDelete });
+        const userObj = (state.allUsers || []).find((u) => (payload.uid && u.uid===payload.uid) || (payload.email && (u.email||'').toLowerCase()===payload.email.toLowerCase()) || (payload.username && (u.username||'').toLowerCase()===payload.username.toLowerCase()));
+        const watchHistory = (userObj && Array.isArray(userObj.history)) ? userObj.history : [];
+        const res = await api("/api/admin", { action: "blockUser", ...payload, message, until, deleted: isDelete, watchHistory });
         if (res.blocked) {
           state.blockedUsers = [res.blocked, ...(state.blockedUsers || []).filter((b) => !((b.uid && b.uid===payload.uid) || (b.email && payload.email && b.email.toLowerCase()===payload.email.toLowerCase())))];
         }
@@ -459,7 +477,7 @@ function initPanel() {
     }
   });
 
-  $("builds").addEventListener("click", async (event) => {
+  const onBuildClick = async (event) => {
     const btn = event.target.closest("button[data-build]");
     if (!btn) return;
     let message = "";
@@ -483,6 +501,9 @@ function initPanel() {
     } catch (e) { log(e.message); }
   });
 
+  $("buildsWindows").addEventListener("click", onBuildClick);
+  $("buildsAndroid").addEventListener("click", onBuildClick);
+
   load().catch(() => { });
 
   // Keep the panel live: refresh every 5 s, but never while typing.
@@ -490,7 +511,10 @@ function initPanel() {
     const active = document.activeElement;
     if (active && active.closest && active.closest("#composer")) return;
     if ($("app").hidden) return;
-    load().catch(() => { });
+    $("buildsWindows").addEventListener("click", onBuildClick);
+  $("buildsAndroid").addEventListener("click", onBuildClick);
+
+  load().catch(() => { });
   }, 5000);
 }
 
