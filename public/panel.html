@@ -43,6 +43,18 @@
     </section>
 
     <section class="card">
+      <div class="card-title">Gesperrte IPs / Geräte <span id="ipCount" class="muted"></span></div>
+      <p class="muted">IP-Sperre blockt das Gerät/Netzwerk (MAC-Adressen sind im Web nicht sichtbar, deshalb IP).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>IP</th><th>Bis</th><th>Nachricht</th><th>Aktion</th></tr></thead>
+          <tbody id="blockedIps"></tbody>
+        </table>
+      </div>
+      <p id="noBlockedIps" class="muted" hidden>Keine IP gesperrt.</p>
+    </section>
+
+    <section class="card">
       <div class="card-title">Alle Konten <span id="userCount" class="muted"></span></div>
       <p class="muted">Alle registrierten Konten (Firebase). Status kommt aus den letzten Sitzungen.</p>
       <div class="table-wrap">

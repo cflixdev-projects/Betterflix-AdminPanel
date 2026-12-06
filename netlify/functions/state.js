@@ -63,16 +63,18 @@ exports.handler = async (event) => {
     listUsers(),
   ]);
 
-  const [sessions, messages, overrides, deliveries, blockedUsers] = store ? await Promise.all([
+  const [sessions, messages, overrides, deliveries, blockedUsers, blockedIps] = store ? await Promise.all([
     listAll(store, "sessions/"),
     listAll(store, "messages/"),
     listAll(store, "overrides/"),
     listAll(store, "deliveries/"),
     listAll(store, "blockedUsers/"),
-  ]) : [[], [], [], [], []];
+    listAll(store, "blockedIps/"),
+  ]) : [[], [], [], [], [], []];
   sessions.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
   messages.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   blockedUsers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  blockedIps.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
   return json(200, {
     ok: true,
@@ -80,6 +82,7 @@ exports.handler = async (event) => {
     registry,
     users,
     blockedUsers,
+    blockedIps,
     sessions,
     messages,
     overrides,

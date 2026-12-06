@@ -122,9 +122,22 @@ function initPanel() {
     render();
   };
 
+  const renderBlockedIps = () => {
+    const list = state.blockedIps || [];
+    $("noBlockedIps").hidden = list.length > 0;
+    $("ipCount").textContent = `${list.length}`;
+    $("blockedIps").innerHTML = list.map((b) => `<tr>
+      <td>${esc(b.ip)}</td>
+      <td>${b.until ? esc(fmt(b.until)) : "dauerhaft"}</td>
+      <td class="muted">${esc(b.message || "")}</td>
+      <td><button class="btn tiny" data-ipunblock="${esc(b.ip)}">Entsperren</button></td>
+    </tr>`).join("");
+  };
+
   const render = () => {
     $("storageNote").hidden = !!state.storage;
     renderSessions();
+    renderBlockedIps();
     renderUsers();
     renderTarget();
     renderMessages();
@@ -173,6 +186,7 @@ function initPanel() {
           <span class="muted">${esc(session.ip)}</span>
           <span class="muted">${fmt(session.lastSeen)}</span>
           <button class="btn tiny" data-session="${esc(session.installId)}">Nachricht</button>
+          <button class="btn tiny danger" data-ipblock="${esc(session.ip)}">IP sperren</button>
         </div>`).join("");
       return `<tr>
         <td>${fmt(latest.lastSeen)}<span class="sub">${online(latest) ? "online" : "offline · " + ago(latest.lastSeen)}</span></td>
@@ -314,20 +328,6 @@ function initPanel() {
     location.replace("/");
   });
 
-  $("sessions").addEventListener("click", (event) => {
-    const btn = event.target.closest("button[data-session]");
-    if (!btn) return;
-    const session = (state.sessions || []).find((s) => s.installId === btn.dataset.session);
-    if (!session) return;
-    const who = session.accountName || (session.guest ? "Gast" : session.accountId);
-    target = {
-      installId: session.installId,
-      label: `An: ${who} · ${session.platform} ${session.version} · ${session.ip}`,
-    };
-    renderTarget();
-    $("composer").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-
   $("clearTarget").addEventListener("click", () => { target = null; renderTarget(); });
 
   $("composer").addEventListener("submit", async (event) => {
@@ -374,6 +374,47 @@ function initPanel() {
       applyPending();
       render();
       log("Nachricht gelöscht.");
+    } catch (e) { log(e.message); }
+  });
+
+  $("sessions").addEventListener("click", async (event) => {
+    const ipBtn = event.target.closest("button[data-ipblock]");
+    if (ipBtn) {
+      const ip = ipBtn.dataset.ipblock || "";
+      const message = prompt("Nachricht für dieses Gerät/IP:", "Dieses Gerät wurde gesperrt.");
+      if (message === null) return;
+      const duration = prompt("Sperrdauer in Stunden (leer = dauerhaft):", "");
+      if (duration === null) return;
+      const hours = Number(duration);
+      const until = hours > 0 ? Date.now() + hours * 3600000 : 0;
+      try {
+        const res = await api("/api/admin", { action: "blockIp", ip, message, until });
+        state.blockedIps = [res.blocked, ...(state.blockedIps || []).filter((b) => b.ip !== ip)];
+        renderBlockedIps();
+        log("IP gesperrt: " + ip);
+      } catch (e) { log(e.message); }
+      return;
+    }
+    const btn = event.target.closest("button[data-session]");
+    if (!btn) return;
+    const session = (state.sessions || []).find((s) => s.installId === btn.dataset.session);
+    if (!session) return;
+    const who = session.accountName || (session.guest ? "Gast" : session.accountId);
+    target = {
+      installId: session.installId,
+      label: `An: ${who} · ${session.platform} ${session.version} · ${session.ip}`,
+    };
+    renderTarget();
+    $("composer").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("blockedIps").addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-ipunblock]");
+    if (!btn) return;
+    try {
+      await api("/api/admin", { action: "unblockIp", ip: btn.dataset.ipunblock });
+      state.blockedIps = (state.blockedIps || []).filter((b) => b.ip !== btn.dataset.ipunblock);
+      renderBlockedIps();
+      log("IP entsperrt: " + btn.dataset.ipunblock);
     } catch (e) { log(e.message); }
   });
 

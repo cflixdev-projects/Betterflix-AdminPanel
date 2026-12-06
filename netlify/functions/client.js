@@ -108,6 +108,21 @@ exports.handler = async (event) => {
     } catch (e) { }
   }
 
+  // IP/device block.
+  let ipBlock = null;
+  if (ip) {
+    try {
+      const b = await store.get(`blockedIps/${ip.replace(/[^a-zA-Z0-9.:_-]/g, "_")}`, { type: "json" });
+      if (b) {
+        if (b.until && b.until > 0 && b.until < now) {
+          try { await store.delete(`blockedIps/${ip.replace(/[^a-zA-Z0-9.:_-]/g, "_")}`); } catch (e) { }
+        } else {
+          ipBlock = b;
+        }
+      }
+    } catch (e) { }
+  }
+
   // Account-level block/ban (set from admin panel).
   let accountBlock = null;
   if (accountId) {
@@ -142,14 +157,21 @@ exports.handler = async (event) => {
       message: override.message ||
         "Diese Version ist veraltet. Bitte aktualisiere auf die neueste Version.",
       buttons: [{ label: "Zur Website", url: SITE }],
-      once: true,
+      once: false,
       dismissible: true,
       createdAt: override.updated || 0,
     };
   }
 
-  const blocked = !!accountBlock || override?.status === "blocked";
-  const blockedMessage = accountBlock?.message || override?.message || "";
+  const blocked = !!ipBlock || !!accountBlock || override?.status === "blocked";
+  let blockedMessage = ipBlock?.message || accountBlock?.message || override?.message || "";
+  const ban = ipBlock || accountBlock;
+  if (ban && ban.until && ban.until > now) {
+    const untilText = new Date(ban.until).toLocaleString("de-DE");
+    blockedMessage += `\n\nGesperrt bis: ${untilText}.`;
+  } else if (ban) {
+    blockedMessage += "\n\nDiese Sperre ist dauerhaft.";
+  }
   return json(200, {
     ok: true,
     blocked,

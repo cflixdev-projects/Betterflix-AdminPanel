@@ -83,6 +83,24 @@ exports.handler = async (event) => {
     return json(200, { ok: true });
   }
 
+  if (action === "blockIp" || action === "unblockIp") {
+    const ip = String(payload.ip || "").trim().slice(0, 64);
+    if (!ip) return json(400, { ok: false, error: "ip required" });
+    const key = `blockedIps/${ip.replace(/[^a-zA-Z0-9.:_-]/g, "_")}`;
+    if (action === "unblockIp") {
+      await store.delete(key);
+      return json(200, { ok: true, blocked: null });
+    }
+    const blocked = {
+      ip,
+      message: String(payload.message || "Dieses Gerät wurde gesperrt.").slice(0, 300),
+      until: Number(payload.until) > 0 ? Number(payload.until) : 0,
+      createdAt: Date.now(),
+    };
+    await store.setJSON(key, blocked);
+    return json(200, { ok: true, blocked });
+  }
+
   if (action === "blockUser" || action === "unblockUser") {
     const uid = String(payload.uid || "").slice(0, 128);
     const email = String(payload.email || "").slice(0, 200).toLowerCase();
