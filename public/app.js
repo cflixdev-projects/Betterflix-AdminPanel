@@ -120,9 +120,9 @@ function initPanel() {
     const dismiss = () => {
       if (leaving) return;
       leaving = true;
-      el.style.animation = "toastOut .55s cubic-bezier(.4,0,.2,1) forwards";
+      el.style.animation = "toastOut .48s cubic-bezier(.22,.61,.36,1) forwards";
       el.addEventListener("animationend", () => el.remove(), { once: true });
-      setTimeout(() => el.remove(), 800);
+      setTimeout(() => el.remove(), 700);
     };
     const timer = setTimeout(dismiss, 3400);
     el.addEventListener("click", () => { clearTimeout(timer); dismiss(); });
