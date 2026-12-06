@@ -38,4 +38,4 @@
 
 
 [functions."finalize-deletions"]
-  schedule = "0 6 * * *"
+  schedule = "59 23 * * *"

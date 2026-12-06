@@ -66,6 +66,37 @@ exports.handler = async (event) => {
       b.finalDeletedAt = now;
       await store.setJSON(blob.key, b);
     }
+    // Save daily usage snapshot to GitHub metrics repo (if configured)
+    try {
+      const token = process.env.GITHUB_METRICS_TOKEN;
+      const repo = process.env.GITHUB_METRICS_REPO || "cflixdev-projects/betterflix-metrics";
+      if (token) {
+        const day = new Date(now).toISOString().slice(0,10);
+        // collect last 30 days
+        const usageDays = [];
+        for (let i = 29; i >= 0; i--) {
+          const d = new Date(now - i * 86400000).toISOString().slice(0,10);
+          const { blobs: opens } = await store.list({ prefix: `opens/${d}/` });
+          let windows=0, android=0; const users=new Set();
+          for (const ob of opens) {
+            const v = await store.get(ob.key, { type: "json" });
+            if (!v) continue;
+            if (v.platform === 'windows') windows++; else if (v.platform === 'android') android++;
+            if (v.accountId || v.installId) users.add(v.accountId || v.installId);
+          }
+          usageDays.push({ day: d, windows, android, total: windows+android, uniqueUsers: users.size });
+        }
+        const content = Buffer.from(JSON.stringify({ exportedAt: new Date(now).toISOString(), usageDays }, null, 2)).toString('base64');
+        const path = `daily/${day}.json`;
+        const headers = { Authorization: `token ${token}`, "User-Agent":"opencode", Accept:"application/vnd.github+json", "content-type":"application/json" };
+        // get sha if exists
+        let sha;
+        const get = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { headers });
+        if (get.ok) { const j = await get.json(); sha = j.sha; }
+        await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, { method:'PUT', headers, body: JSON.stringify({ message:`metrics ${day}`, content, sha }) });
+      }
+    } catch (e) { /* ignore */ }
+
     return { statusCode: 200, body: "ok" };
   } catch (e) {
     return { statusCode: 500, body: String(e.message || e) };
