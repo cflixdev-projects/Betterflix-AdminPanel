@@ -1,6 +1,7 @@
 ﻿const crypto = require("crypto");
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { json, isAuthed } = require("../../lib/auth");
+const { deleteFirebaseAuthUser, sendBanEmail } = require("../../lib/notify");
 
 exports.handler = async (event) => {
   if (!isAuthed(event)) return json(401, { ok: false });
@@ -120,7 +121,16 @@ exports.handler = async (event) => {
       createdAt: Date.now(),
     };
     await store.setJSON(key, blocked);
-    return json(200, { ok: true, blocked });
+
+    let mail = null;
+    let authDelete = null;
+    // Send email if configured
+    try { mail = await sendBanEmail(email, blocked.deleted ? "BetterFlix Konto gelöscht" : "BetterFlix Konto gesperrt", blocked.message); } catch (e) { mail = { ok:false, error:String(e.message||e) }; }
+    // Delete real Firebase Auth account if requested and configured
+    if (blocked.deleted && uid) {
+      try { authDelete = await deleteFirebaseAuthUser(uid); } catch (e) { authDelete = { ok:false, error:String(e.message||e) }; }
+    }
+    return json(200, { ok: true, blocked, mail, authDelete });
   }
 
   if (action === "logout") {
