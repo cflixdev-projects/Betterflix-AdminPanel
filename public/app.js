@@ -241,7 +241,7 @@ function initPanel() {
         </div>
       </div>`;
 
-    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Nebeneinander pro Tag - linke Skala bleibt sichtbar</span>`;
+    if (legend) legend.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:6px;"></span>Windows (EXE)</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#22c55e;margin-right:6px;"></span>Android (APK)</span><span class="muted">Side by side per day - left scale stays visible</span>`;
 
     const sc = $("usageScroll");
     if (sc) {
@@ -559,7 +559,7 @@ function initPanel() {
   const sendPushOnlyBtn = $("sendPushOnly");
   if (sendPushOnlyBtn) sendPushOnlyBtn.addEventListener("click", async () => {
     const form = $("composer");
-    if (!target) { log("Select a user/device first."); return; }
+    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"err"); return; }
     const title = (form.elements.title.value || "BetterFlix").trim();
     const message = (form.elements.message.value || "").trim();
     if (!message) { log("Push: message missing"); return; }
@@ -600,7 +600,7 @@ function initPanel() {
   $("composer").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
-    if (!target) { log("Select a user/device first."); return; }
+    if (!target) { const m="Select a user/device first."; log(m); showToast(m,"err"); return; }
     const buttons = [
       { label: form.b1label.value.trim(), url: form.b1url.value.trim() },
       { label: form.b2label.value.trim(), url: form.b2url.value.trim() },
