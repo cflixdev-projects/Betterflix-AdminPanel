@@ -69,7 +69,7 @@ exports.handler = async (event) => {
     // Save daily usage snapshot to GitHub metrics repo (if configured)
     try {
       const token = process.env.GITHUB_METRICS_TOKEN;
-      const repo = process.env.GITHUB_METRICS_REPO || "cflixdev-projects/betterflix-metrics";
+      const repo = process.env.GITHUB_METRICS_REPO || "cflixdev-projects/appflix-metrics.";
       if (token) {
         const day = new Date(now).toISOString().slice(0,10);
         // collect last 30 days
