@@ -626,7 +626,10 @@ function initPanel() {
       target = null;
       renderTarget();
       log("Message sent - the app will show it on the next check (up to 60s).");
-    } catch (e) { log(e.message); }
+      showToast("Message sent", "ok");
+      form.reset();
+      load().catch(() => {});
+    } catch (e) { log(e.message); showToast("Send failed: " + e.message, "err"); }
   });
 
   $("messages").addEventListener("click", async (event) => {
