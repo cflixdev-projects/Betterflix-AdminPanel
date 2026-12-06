@@ -270,12 +270,26 @@ pre {
 .message-card .body { margin-top: 8px; font-size: 14px; line-height: 1.65; color: #e1dfea; }
 .message-card .meta { margin-top: 8px; font-size: 12px; color: #9692a8; line-height: 1.6; }
 @media (min-width: 900px) {
+  .hero h1 { font-size: 38px; }
+  .hero p { font-size: 13px; }
   .card { padding: 28px 30px; }
+  .card-title { font-size: 12px; margin-bottom: 20px; }
   .message-card { padding: 18px 14px; }
-  .message-card .head strong { font-size: 17px; }
-  .message-card .body { font-size: 15px; }
+  .message-card .head strong { font-size: 18px; }
+  .message-card .body { font-size: 15px; line-height: 1.7; }
+  .message-card .meta { font-size: 13px; }
   .table td, .table th { font-size: 14px; padding: 15px 14px; }
-  .card-title { font-size: 11px; margin-bottom: 20px; }
+  .table th { font-size: 12px; }
+  .btn { font-size: 13px; }
+  .btn.tiny { font-size: 12px; padding: 7px 12px; }
+  .muted { font-size: 13px; }
+  input, textarea { font-size: 14px; }
+}
+@media (min-width: 1400px) {
+  .main.wide { max-width: 1240px; }
+  .hero h1 { font-size: 42px; }
+  .message-card .head strong { font-size: 19px; }
+  .message-card .body { font-size: 15px; }
 }
 
 /* confirm modal */
