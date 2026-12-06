@@ -322,9 +322,8 @@ function initPanel() {
       const status = override ? override.status : b.status;
       const message = override ? override.message : b.message;
       const actions = override
-        ? `<button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="unblock">Aktivieren</button>`
-        : `<button class="btn tiny danger" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="block">Sperren</button>
-           <button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="deprecate">Veraltet</button>`;
+        ? `<div class="action-btns"><button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="unblock">Aktivieren</button></div>`
+        : `<div class="action-btns"><button class="btn tiny danger" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="block">Sperren</button><button class="btn tiny" data-build="${esc(b.platform)}" data-code="${b.versionCode}" data-act="deprecate">Veraltet</button></div>`;
       return `<tr>
         <td>${esc(b.id)}</td><td>${esc(b.version)}</td>
         <td><span class="pill ${esc(status)}">${esc(status)}</span>${override ? '<span class="sub">Override</span>' : ""}</td>

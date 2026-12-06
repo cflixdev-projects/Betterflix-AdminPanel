@@ -211,7 +211,9 @@ pre {
   .builds-split { grid-template-columns: 1fr !important; }
   table { font-size: 12px; }
   th, td { padding: 8px 6px; }
+  .builds-split th:nth-child(4), .builds-split td:nth-child(4) { display: none; } /* hide Nachricht on mobile */
 }
+.action-btns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 
 
 /* hide netlify badge */
