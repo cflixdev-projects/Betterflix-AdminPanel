@@ -95,7 +95,7 @@ function initPanel() {
     el.className = "toast " + (type || "");
     el.textContent = message;
     wrap.appendChild(el);
-    setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(6px)"; setTimeout(() => el.remove(), 180); }, 2600);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(-6px)"; setTimeout(() => el.remove(), 180); }, 3200);
   }
 
   // Blob reads can lag up to ~60 s, so a 5 s refresh could overwrite a change
@@ -231,7 +231,7 @@ function initPanel() {
             <line x1="${axisW-1}" y1="${padT}" x2="${axisW-1}" y2="${padT+ih}" stroke="#3a3550" />
           </svg>
         </div>
-        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;touch-action:none;flex:1 1 auto;padding-bottom:2px;">
+        <div id="usageScroll" style="overflow-x:auto;overflow-y:hidden;flex:1 1 auto;padding-bottom:2px;">
           <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:${W}px;height:${H}px;display:block;">
             <defs><linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient><linearGradient id="gAnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><rect x="0" y="0" width="${W}" height="${H}" fill="#100e18"></rect>
             ${grid}
@@ -774,10 +774,10 @@ else if ($("app")) initPanel();
   new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(kill, 500); setTimeout(kill, 1500);
 
-  // chart touch: pinch zoom + tap tooltip
+  // chart tap tooltip (no custom pinch gestures)
   (function(){
-    let tipEl=null; let pinchDist=null;
-    function getTip(){ if(!tipEl){ tipEl=document.createElement('div'); tipEl.id='usageTip'; tipEl.style.cssText='position:fixed;z-index:9999;max-width:280px;padding:10px 12px;border-radius:10px;background:#1b1828;border:1px solid #3a2f5f;color:#f4f4f7;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;display:none;white-space:pre-line;'; document.body.appendChild(tipEl);} return tipEl; }
+    let tipEl=null;
+    function getTip(){ if(!tipEl){ tipEl=document.createElement('div'); tipEl.id='usageTip'; tipEl.style.cssText='position:fixed;z-index:9999;max-width:300px;padding:10px 12px;border-radius:10px;background:#1b1828;border:1px solid #3a2f5f;color:#f4f4f7;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;display:none;white-space:pre-line;'; document.body.appendChild(tipEl);} return tipEl; }
     function showTip(text,x,y){ const t=getTip(); t.textContent=text; t.style.display='block'; const pad=10; const r=t.getBoundingClientRect(); let left=x+12, top=y+12; if(left+r.width>window.innerWidth-pad) left=x-r.width-12; if(top+r.height>window.innerHeight-pad) top=y-r.height-12; t.style.left=Math.max(pad,left)+'px'; t.style.top=Math.max(pad,top)+'px'; }
     function hideTip(){ const t=getTip(); t.style.display='none'; }
     document.addEventListener('click', (e)=>{
@@ -785,29 +785,5 @@ else if ($("app")) initPanel();
       if(rect){ showTip(rect.getAttribute('data-tip')||'', e.clientX, e.clientY); }
       else if(!e.target.closest('#usageTip')) hideTip();
     });
-    document.addEventListener('touchstart', (e)=>{
-      const sc = e.target.closest && e.target.closest('#usageScroll');
-      if(sc && e.touches.length===2){
-        const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
-        pinchDist=Math.hypot(dx,dy);
-      }
-    }, {passive:true});
-    document.addEventListener('touchmove', (e)=>{
-      const sc = e.target.closest && e.target.closest('#usageScroll');
-      if(sc && e.touches.length===2 && pinchDist){
-        e.preventDefault();
-        const dx=e.touches[0].clientX-e.touches[1].clientX; const dy=e.touches[0].clientY-e.touches[1].clientY;
-        const d=Math.hypot(dx,dy);
-        const delta=d-pinchDist;
-        if(Math.abs(delta)>8){
-          window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom||44) + (delta>0?4:-4)));
-          pinchDist=d;
-          renderUsage();
-        }
-      }
-    }, {passive:false});
-    document.addEventListener('touchend', (e)=>{
-      if(e.touches.length<2) pinchDist=null;
-    }, {passive:true});
   })();
 })();
