@@ -85,10 +85,11 @@ exports.handler = async (event) => {
       const day = d.toISOString().slice(0, 10);
       try {
         const opens = await listAll(store, `opens/${day}/`);
-        const windows = opens.filter((o) => o.platform === "windows").length;
-        const android = opens.filter((o) => o.platform === "android").length;
+        const windows = opens.filter((o) => o.platform === "windows").reduce((n,o)=>n+(o.opens||1),0);
+        const android = opens.filter((o) => o.platform === "android").reduce((n,o)=>n+(o.opens||1),0);
         const uniqueUsers = new Set(opens.map((o) => o.accountId || o.installId).filter(Boolean)).size;
-        usageDays.push({ day, windows, android, total: windows + android, uniqueUsers });
+        const lastOpenAt = Math.max(0, ...opens.map((o)=>o.lastOpenAt||o.ts||0));
+        usageDays.push({ day, windows, android, total: windows + android, uniqueUsers, lastOpenAt });
       } catch (e) {
         usageDays.push({ day, windows: 0, android: 0, total: 0, uniqueUsers: 0 });
       }

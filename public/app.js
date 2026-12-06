@@ -174,12 +174,12 @@ function initPanel() {
       const winY = padT + ih - winH;
       const andY = padT + ih - andH;
       const date = (d.day || "");
-      const label = date ? (date.slice(8,10) + "." + date.slice(5,7)) : "";
+      const label = date ? (date.slice(8,10) + "." + date.slice(5,7) + ".") : "";
       const showLabel = groupW >= 40 ? true : (i % 2 === 0);
       return `
         <g>
-          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${date} Windows (EXE): ${d.windows||0}</title></rect>
-          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${date} Android (APK): ${d.android||0}</title></rect>
+          <rect x="${winX.toFixed(1)}" y="${winY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,winH).toFixed(1)}" rx="4" fill="#7c3aed"><title>${date ? (date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4)) : ''} Windows (EXE): ${d.windows||0}</title></rect>
+          <rect x="${andX.toFixed(1)}" y="${andY.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,andH).toFixed(1)}" rx="4" fill="#22c55e"><title>${date ? (date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4)) : ''} Android (APK): ${d.android||0}</title></rect>
           ${showLabel ? `<text x="${(gx + groupW/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#9a96ad">${label}</text>` : ""}
         </g>`;
     }).join("");
@@ -205,8 +205,10 @@ function initPanel() {
 
     const sc = $("usageScroll");
     if (sc) {
-      sc.onwheel = (e) => { e.preventDefault(); window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom || 44) + (e.deltaY < 0 ? 6 : -6))); renderUsage(); };
-      if (!window.__usageScrolledOnce) { sc.scrollLeft = 0; window.__usageScrolledOnce = true; }
+      const prev = window.__usageScrollLeft || 0;
+      sc.scrollLeft = prev;
+      sc.addEventListener("scroll", () => { window.__usageScrollLeft = sc.scrollLeft; }, { passive: true });
+      sc.onwheel = (e) => { e.preventDefault(); window.__usageScrollLeft = sc.scrollLeft; window.__usageZoom = Math.max(28, Math.min(90, (window.__usageZoom || 44) + (e.deltaY < 0 ? 6 : -6))); renderUsage(); };
     }
     const zin = $("usageZoomIn"); const zout = $("usageZoomOut");
     if (zin) zin.onclick = () => { window.__usageZoom = Math.min(90, (window.__usageZoom || 44) + 8); renderUsage(); };

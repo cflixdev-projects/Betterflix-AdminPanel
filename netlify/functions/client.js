@@ -53,14 +53,23 @@ exports.handler = async (event) => {
       });
     } catch (e) { }
 
-    // Track daily opens (one marker per install per day) for admin graph.
+    // Track opens (per install per day) for admin graph.
     try {
       const day = new Date(now).toISOString().slice(0,10);
       const dayKey = `opens/${day}/${install}`;
-      const exists = await store.get(dayKey, { type: "json" });
-      if (!exists) {
-        await store.setJSON(dayKey, { day, installId: install, platform, accountId, accountName: accountName || "", ts: now });
-      }
+      const existing = await store.get(dayKey, { type: "json" });
+      const times = Array.isArray(existing?.times) ? existing.times : [];
+      const last = times[times.length - 1] || 0;
+      // count a new open if first of day or >30 min since last
+      if (!last || (now - last) > 30 * 60 * 1000) times.push(now);
+      const trimmed = times.slice(-48);
+      await store.setJSON(dayKey, {
+        day, installId: install, platform, accountId, accountName: accountName || "",
+        ts: existing?.ts || now,
+        lastOpenAt: now,
+        opens: trimmed.length,
+        times: trimmed
+      });
     } catch (e) { }
   }
 
@@ -179,7 +188,7 @@ exports.handler = async (event) => {
       title: "Update empfohlen",
       message: override.message ||
         "Diese Version ist veraltet. Bitte aktualisiere auf die neueste Version.",
-      buttons: [{ label: "Zur Website", url: SITE }],
+      buttons: [{ label: "Jetzt aktualisieren", url: updateUrl || SITE }],
       once: false,
       dismissible: true,
       createdAt: override.updated || 0,
