@@ -258,8 +258,8 @@ pre {
 .toast { pointer-events: auto; width: 100%; padding: 14px 18px; border-radius: 16px; background: rgba(28, 38, 66, 0.92); border: 1px solid rgba(120, 160, 255, 0.28); color: #eef3ff; font-size: 14px; font-weight: 500; line-height: 1.45; box-shadow: 0 16px 40px rgba(0,0,0,.35); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); animation: toastIn .24s cubic-bezier(.2,.9,.2,1); }
 .toast.ok { border-color: rgba(120, 170, 255, 0.35); background: rgba(28, 44, 78, 0.94); }
 .toast.err { border-color: rgba(255,120,140,0.35); background: rgba(58, 28, 40, 0.94); }
-@keyframes toastIn { from { opacity:0; transform: translateX(24px) scale(.98);} to { opacity:1; transform: translateX(0) scale(1);} }
-@keyframes toastOut { from { opacity:1; transform: translateX(0) scale(1);} to { opacity:0; transform: translateX(24px) scale(.98);} }
+@keyframes toastIn { from { opacity:0; transform: translateX(28px) scale(.98);} to { opacity:1; transform: translateX(0) scale(1);} }
+@keyframes toastOut { from { opacity:1; transform: translateX(0) scale(1);} to { opacity:0; transform: translateX(-28px) scale(.98);} }
 @media (max-width: 720px) { .toasts { top: 12px; right: 12px; left: 12px; width: auto; } }
 
 /* mobile press feedback */
