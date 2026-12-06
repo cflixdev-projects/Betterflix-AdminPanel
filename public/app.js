@@ -298,7 +298,8 @@ function initPanel() {
     const hidden = hiddenGroups();
     const visibleGroups = window.__showHidden ? groups.filter(g => hidden.has(g.accountId || g.devices[0].installId || g.name)) : groups.filter(g => !hidden.has(g.accountId || g.devices[0].installId || g.name));
     const hiddenCount = groups.filter(g => hidden.has(g.accountId || g.devices[0].installId || g.name)).length;
-    $("sessions").innerHTML = (hiddenCount > 0 || window.__showHidden ? `<tr><td colspan="3" class="muted">${window.__showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden`} <button class="btn tiny" type="button" id="toggleHiddenGroups">${window.__showHidden ? "Back" : "Show hidden"}</button></td></tr>` : "") + visibleGroups.map((group) => {
+    const hiddenRow = (hiddenCount > 0 || window.__showHidden ? `<tr><td colspan="3" class="muted" style="padding-top:16px;padding-bottom:10px;">${window.__showHidden ? `Showing ${hiddenCount} hidden` : `${hiddenCount} hidden`} <button class="btn tiny" type="button" id="toggleHiddenGroups" style="margin-left:10px;">${window.__showHidden ? "Back" : "Show hidden"}</button></td></tr>` : "");
+    $("sessions").innerHTML = visibleGroups.map((group) => {
       const latest = group.devices[0];
       const latestVer = group.devices.reduce((best,s)=> verCmp(s.version,best)>0 ? s.version : best, latest.version||"0");
       const groupKey = group.accountId || group.devices[0].installId || group.name;
@@ -334,7 +335,7 @@ function initPanel() {
         </td>
         <td>${devices}${toggle}</td>
       </tr>`;
-    }).join("");
+    }).join("") + hiddenRow;
     const thg = $("toggleHiddenGroups");
     if (thg) thg.onclick = () => { window.__showHidden = !window.__showHidden; renderSessions(); };
     document.querySelectorAll("[data-hide-group]").forEach((btn) => {
