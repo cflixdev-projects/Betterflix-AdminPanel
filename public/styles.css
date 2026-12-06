@@ -210,4 +210,4 @@ pre {
 
 
 /* hide netlify badge */
-[data-netlify-badge], a[href*="netlify.com"][style*="position"], iframe[src*="netlify"]{display:none!important;}
+#nl-badge-frame, [id^='nl-badge'], [id*='netlify-badge'], [data-netlify-badge], a[href*="netlify.com"][style*="position"], iframe[src*="netlify"], iframe[title*="Netlify"]{display:none!important;visibility:hidden!important;pointer-events:none!important;}

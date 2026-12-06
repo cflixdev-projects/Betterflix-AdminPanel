@@ -496,3 +496,12 @@ function initPanel() {
 
 if ($("loginForm")) initLogin();
 else if ($("app")) initPanel();
+
+
+// Hide Netlify injected badge if present.
+(() => {
+  const kill = () => document.querySelectorAll('#nl-badge-frame,[id^="nl-badge"],iframe[title*="Netlify"]').forEach(el => el.remove());
+  kill();
+  new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(kill, 500); setTimeout(kill, 1500);
+})();
